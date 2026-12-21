@@ -953,8 +953,9 @@
         };
         if (andBrowser === "firefox") return {
           steps: [
-            "Tryk på " + k("kebab") + " menuen",
-            "Tryk på " + k(null, "Installer") + " eller " + k("plus", "Føj til startskærm"),
+            "Tryk på " + k("kebab") + " menuen øverst til højre",
+            "Tryk på " + k("kebab", "mere"),
+            "Tryk på " + k(null, "Installer") + " eller " + k("plus", "Føj app til startskærm"),
             "Bekræft med " + k(null, "Tilføj"),
           ],
         };
@@ -969,8 +970,9 @@
       }
       return {
         title: "Appen er lavet til telefonen",
-        sub: "Åbn denne side på din telefon, og tryk på Installer dér.",
+        sub: "Scan koden med telefonens kamera, og tryk på Installer, når siden åbner.",
         steps: [],
+        qr: true,
         copy: true,
       };
     }
@@ -983,8 +985,16 @@
       $("installSteps").hidden = !g.steps.length;
       var extra = $("installExtra");
       extra.innerHTML = "";
+      var url = location.href.split("#")[0].split("?")[0];
+      if (g.qr && window.QR) {
+        try {
+          var qr = document.createElement("div");
+          qr.className = "qr-box";
+          qr.innerHTML = QR.svg(url, { label: "QR-kode til " + url.replace(/^https?:\/\//, "") });
+          extra.appendChild(qr);
+        } catch (e) { /* too long to encode: the copy box below still works */ }
+      }
       if (g.copy) {
-        var url = location.href.split("#")[0].split("?")[0];
         var box = document.createElement("div");
         box.className = "copy-box";
         box.innerHTML = '<code></code><button type="button" class="btn btn-dark small">Kopiér link</button>';

@@ -61,7 +61,7 @@ Phone (PWA on GitHub Pages)  ──POST──▶  Google Apps Script  ──▶ 
 
 | Path | What it is |
 |---|---|
-| `docs/` | The app, served by GitHub Pages: `index.html`, `app.js`, `style.css`, `plume.js`, the service worker, the manifest and the icons |
+| `docs/` | The app, served by GitHub Pages: `index.html`, `app.js`, `style.css`, `plume.js`, `qr.js` (a small built-in QR code generator), the service worker, the manifest and the icons |
 | `docs/config.js` | Settings: the Apps Script address, the contact email, and whether reports are forwarded to the municipality |
 | `backend/Code.gs` | Apps Script: receives reports, checks them, saves them in the sheet and sends the email |
 | `backend/Email.gs` | Apps Script: the HTML email and its map |

@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="style.css?v=24">
+  <link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
 <div class="app">
@@ -76,12 +76,12 @@
         <div class="verdict-icon" aria-hidden="true"></div>
         <div class="verdict-body">
           <h1 id="verdictTitle">Hvor er du?</h1>
-          <p id="verdictText">Del din position, så kan vi se, om vinden kommer fra Prøvestenen.</p>
+          <p id="verdictText">Del din position for at se hvor lugten kommer fra.</p>
           <button type="button" class="btn btn-dark" id="locateBtn">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5c-3.9 0-7 3-7 6.9 0 5 7 12.1 7 12.1s7-7.1 7-12.1c0-3.9-3.1-6.9-7-6.9z" fill="currentColor"/><circle cx="12" cy="9.4" r="2.6" fill="var(--btn-dark-ink)"/></svg>
             Brug min position
           </button>
-          <p class="hint" id="verdictHint">…eller tryk på kortet, hvor du er.</p>
+          <p class="hint" id="verdictHint">…eller vælg din lokation på kortet.</p>
         </div>
       </div>
 
@@ -143,7 +143,7 @@
 
         <details class="block contact">
           <summary>Vil du have svar fra kommunen? <span class="opt">(valgfrit)</span></summary>
-          <p class="contact-note">Skriv det, du har lyst til. Så giver vi dine kontaktoplysninger videre til Københavns Kommune sammen med meldingen, så de kan svare dig. Lad felterne stå tomme, hvis du vil være anonym.</p>
+          <p class="contact-note">Felterne er valgfri. Hvis du udfylder dem giver vi dine kontaktoplysninger videre til Københavns Kommune sammen med meldingen, så de kan svare dig. Lad felterne stå tomme, hvis du vil være anonym.</p>
           <div class="contact-fields">
             <input id="name" name="name" type="text" maxlength="100" autocomplete="name" placeholder="Navn (valgfrit)" aria-label="Navn, valgfrit">
             <input id="email" name="email" type="email" maxlength="150" autocomplete="email" inputmode="email" placeholder="E-mail (valgfrit)" aria-label="E-mail, valgfrit">
@@ -259,8 +259,9 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="config.js?v=24"></script>
-<script src="plume.js?v=24"></script>
-<script src="app.js?v=24"></script>
+<script src="config.js?v=25"></script>
+<script src="plume.js?v=25"></script>
+<script src="qr.js?v=25"></script>
+<script src="app.js?v=25"></script>
 </body>
 </html>
