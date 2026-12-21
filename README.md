@@ -20,6 +20,8 @@ The app is in Danish. It is a citizen initiative and is not run by Københavns K
 | <img src="screenshots/app-contact.jpg" width="240" alt="Optional contact details, copy to me, remember on this phone"> | <img src="screenshots/app-sent.jpg" width="240" alt="Confirmation with button to call the municipality"> | <img src="screenshots/app-dark-airport.jpg" width="240" alt="Dark mode, the wind blows from the airport"> |
 | Name, email and phone are optional and are passed on to the municipality so it can reply. You can get a copy of the report, and the phone can remember your details. | A confirmation, plus the municipality's phone number for when the smell is still there. | The airport is shown as well, because its smell is often mistaken for Prøvestenen's. |
 
+On phones the map fills the screen and the panel is a sheet: drag it down for a bigger map, or up to fill in the report.
+
 The app works on iPhone (Safari, Chrome, Firefox) and Android (Chrome, Firefox, Samsung Internet). It can be installed on the home screen, and the "Installer" button shows the right steps for each browser.
 
 ## The email to the municipality

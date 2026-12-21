@@ -18,9 +18,9 @@
     var mq = window.matchMedia("(max-width: 899px)");
     var legend = $("legend"), mapHome = legend.parentNode, mapNext = legend.nextSibling;
     function place() {
-      var sheet = document.querySelector(".sheet"), grabber = sheet && sheet.querySelector(".grabber");
-      if (mq.matches && sheet) {
-        sheet.insertBefore(legend, grabber ? grabber.nextSibling : sheet.firstChild);
+      var head = $("sheetHead");
+      if (mq.matches && head) {
+        head.appendChild(legend);
         legend.classList.add("in-sheet");
       } else {
         mapHome.insertBefore(legend, mapNext);
@@ -112,6 +112,115 @@
   function fmt(n, d) { return n.toFixed(d).replace(".", ","); }
 
   // ================= map =================
+  // ================= bottom sheet (phones) =================
+  // The map fills the screen; the panel sits on top at one of three heights:
+  // peek (mostly map), half, full. Drag the handle, or the content when it is scrolled to the top.
+  var sheetCtl = (function () {
+    var mq = window.matchMedia("(max-width: 899px)");
+    var sheet = $("sheet"), head = $("sheetHead"), body = $("sheetBody"), root = document.documentElement;
+    var state = "half", top = 0, drag = null, lastDragEnd = 0;
+
+    function tops() {
+      var H = window.innerHeight;
+      return {
+        full: Math.round(Math.max(64, H * 0.1)),
+        half: Math.round(H * 0.5),
+        peek: Math.round(Math.max(H * 0.62, H - (head.offsetHeight + 130))),
+      };
+    }
+    function apply(t, animate) {
+      top = t;
+      sheet.classList.toggle("animate", !!animate);
+      sheet.style.top = t + "px";
+      root.style.setProperty("--sheet-cover", Math.max(0, window.innerHeight - t) + "px");
+    }
+    function set(name, animate) {
+      if (!mq.matches) return;
+      state = name;
+      sheet.setAttribute("data-state", name);
+      root.setAttribute("data-sheet", name);
+      apply(tops()[name], animate !== false);
+    }
+    function cover() { return mq.matches ? Math.max(0, window.innerHeight - top) : 0; }
+    function reveal() { if (mq.matches && state === "peek") set("half"); }
+
+    function start(y, target) {
+      drag = { y0: y, top0: top, inHead: head.contains(target), decided: false, active: false, lastY: y, lastT: Date.now(), v: 0 };
+    }
+    function move(y, e) {
+      if (!drag) return;
+      var dy = y - drag.y0;
+      if (!drag.decided) {
+        if (Math.abs(dy) < 6) return;
+        drag.decided = true;
+        // Handle: always drag. Content: up = grow the sheet first; down = only when scrolled to the top
+        drag.active = drag.inHead || (dy < 0 && state !== "full") || (dy > 0 && body.scrollTop <= 0);
+        if (drag.active) root.classList.add("sheet-dragging");
+      }
+      if (!drag.active) return;
+      if (e && e.cancelable) e.preventDefault();
+      var T = tops(), now = Date.now();
+      drag.v = (y - drag.lastY) / Math.max(1, now - drag.lastT);
+      drag.lastY = y; drag.lastT = now;
+      apply(Math.min(T.peek + 40, Math.max(T.full - 30, drag.top0 + dy)), false);
+    }
+    function end() {
+      if (!drag) return;
+      var d = drag; drag = null;
+      root.classList.remove("sheet-dragging");
+      if (!d.active) return;
+      lastDragEnd = Date.now();
+      var T = tops(), names = ["full", "half", "peek"], pick;
+      if (Math.abs(d.v) > 0.4) {
+        // A flick goes to the next position in that direction
+        var cands = names.filter(function (n) { return d.v < 0 ? T[n] < top - 8 : T[n] > top + 8; });
+        cands.sort(function (a, b) { return Math.abs(T[a] - top) - Math.abs(T[b] - top); });
+        pick = cands[0] || (d.v < 0 ? "full" : "peek");
+      } else {
+        names.sort(function (a, b) { return Math.abs(T[a] - top) - Math.abs(T[b] - top); });
+        pick = names[0];
+      }
+      set(pick);
+    }
+
+    // Touch: non-passive move, so we can stop the page from scrolling while the sheet moves
+    sheet.addEventListener("touchstart", function (e) {
+      if (mq.matches && e.touches.length === 1) start(e.touches[0].clientY, e.target);
+    }, { passive: true });
+    sheet.addEventListener("touchmove", function (e) {
+      if (drag && e.touches.length === 1) move(e.touches[0].clientY, e);
+    }, { passive: false });
+    sheet.addEventListener("touchend", end);
+    sheet.addEventListener("touchcancel", end);
+    // Mouse (narrow desktop windows): drag the handle area
+    head.addEventListener("pointerdown", function (e) {
+      if (!mq.matches || e.pointerType !== "mouse") return;
+      start(e.clientY, e.target);
+      function mm(ev) { move(ev.clientY, ev); }
+      function mu() { window.removeEventListener("pointermove", mm); window.removeEventListener("pointerup", mu); end(); }
+      window.addEventListener("pointermove", mm); window.addEventListener("pointerup", mu);
+    });
+    // Tap (or Enter) on the handle steps between the positions
+    $("grabber").addEventListener("click", function () {
+      if (!mq.matches || Date.now() - lastDragEnd < 400) return;
+      set(state === "peek" ? "half" : state === "half" ? "full" : "half");
+    });
+    // Typing needs room: open fully when a text field gets focus
+    body.addEventListener("focusin", function (e) {
+      if (mq.matches && state !== "full" && e.target.matches('input[type="text"], input[type="email"], input[type="tel"], input[type="datetime-local"], textarea')) set("full");
+    });
+
+    function layout() {
+      if (mq.matches) set(state, false);
+      else { sheet.style.top = ""; sheet.classList.remove("animate"); root.style.removeProperty("--sheet-cover"); top = 0; }
+    }
+    window.addEventListener("resize", layout);
+    if (mq.addEventListener) mq.addEventListener("change", layout); else if (mq.addListener) mq.addListener(layout);
+    layout();
+
+    return { set: set, cover: cover, reveal: reveal, isPhone: function () { return mq.matches; } };
+  })();
+
   var map = L.map("map", {
     zoomControl: false,
     attributionControl: true,
@@ -120,7 +229,7 @@
   });
   // Start with both Prøvestenen and the airport in view, clear of the overlays
   map.fitBounds(L.latLngBounds(Plume.footprint("prov").concat(Plume.footprint("cph"))), {
-    paddingTopLeft: [24, 130], paddingBottomRight: [24, 70],
+    paddingTopLeft: [24, sheetCtl.isPhone() ? 70 : 130], paddingBottomRight: [24, sheetCtl.isPhone() ? sheetCtl.cover() + 24 : 70],
   });
   map.attributionControl.setPrefix(false);
 
@@ -221,9 +330,16 @@
       if (r && (r.cph.level === "yes" || r.cph.level === "maybe" || r.cph.km < r.prov.km)) pts = pts.concat(Plume.footprint("cph"));
       var b = L.latLngBounds(pts);
       // Keep clear of the wind card (top) and the legend + bottom sheet edge (bottom)
-      var legend = $("legend"), mapBox = $("map").getBoundingClientRect();
-      var bottomPad = legend ? Math.max(70, mapBox.bottom - legend.getBoundingClientRect().top + 40) : 70; // +40: the cone row may still be added to the legend
-      map.flyToBounds(b, { paddingTopLeft: [30, 135], paddingBottomRight: [30, bottomPad], maxZoom: 15, duration: reduceMotion ? 0 : 0.9 });
+      var bottomPad, topPad;
+      if (sheetCtl.isPhone()) {
+        // The sheet covers the bottom of the full-screen map; the legend is inside the sheet
+        bottomPad = sheetCtl.cover() + 24; topPad = 70;
+      } else {
+        var legend = $("legend"), mapBox = $("map").getBoundingClientRect();
+        bottomPad = legend ? Math.max(70, mapBox.bottom - legend.getBoundingClientRect().top + 40) : 70; // +40: the cone row may still be added
+        topPad = 135;
+      }
+      map.flyToBounds(b, { paddingTopLeft: [30, topPad], paddingBottomRight: [30, bottomPad], maxZoom: 15, duration: reduceMotion ? 0 : 0.9 });
     }
   }
 
@@ -273,14 +389,15 @@
   function renderWind() {
     var w = state.wind;
     if (!w) {
-      $("windMain").textContent = "Vind ikke tilgængelig";
-      $("windSub").textContent = "DMI svarer ikke lige nu";
+      $("windMain").textContent = "Ingen vinddata";
+      $("windSub").textContent = "";
       return;
     }
     var t = new Date(w.observed);
-    var time = isNaN(t) ? "" : " · kl. " + t.toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
-    $("windMain").textContent = w.speed < CALM ? "Næsten vindstille" : "Vind fra " + dir8(w.dir);
-    $("windSub").textContent = fmt(w.speed, 1) + " m/s, " + beaufortWord(w.speed) + time + (w.past ? ", da lugten startede" : "");
+    var time = isNaN(t) ? "" : "kl. " + t.toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" }).replace(":", ".");
+    $("windMain").textContent = (w.speed < CALM ? "Vindstille" : "Fra " + dir8(w.dir)) + " · " + fmt(w.speed, 1) + " m/s";
+    $("windSub").textContent = w.past ? time + ", da lugten startede" : "";
+    $("windBadge").title = "Vind målt af DMI i Københavns Lufthavn" + (time ? ", " + time : "");
     // The arrow shows where the air is going
     $("compassArrow").style.transform = "rotate(" + ((w.dir + 180) % 360) + "deg)";
     particles.setWind(w);
@@ -631,6 +748,7 @@
     var b = $("submit");
     b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake");
     if (el) {
+      sheetCtl.reveal();
       el.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
       el.classList.remove("attention"); void el.offsetWidth; el.classList.add("attention");
     }
@@ -706,7 +824,8 @@
       "Meldingen er gemt med din position og vinden lige nu.";
     if (receipt) $("doneText").textContent += " Du får en kopi på mail om lidt.";
     $("installTip").hidden = isStandalone();
-    document.querySelector(".sheet").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
+    if (sheetCtl.isPhone()) sheetCtl.set("half");
+    $("sheetBody").scrollTop = 0; $("sheet").scrollTop = 0;
   }
 
   $("again").addEventListener("click", function () {

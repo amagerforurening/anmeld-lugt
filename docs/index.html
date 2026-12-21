@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="style.css?v=20">
+  <link rel="stylesheet" href="style.css?v=24">
 </head>
 <body>
 <div class="app">
@@ -48,7 +48,7 @@
       </div>
       <div class="wind-text">
         <strong id="windMain">Henter vind…</strong>
-        <span id="windSub">DMI · Københavns Lufthavn</span>
+        <span id="windSub"></span>
       </div>
     </div>
 
@@ -64,8 +64,11 @@
   </section>
 
   <!-- ===================== SHEET ===================== -->
-  <section class="sheet">
-    <div class="grabber" aria-hidden="true"></div>
+  <section class="sheet" id="sheet">
+    <div class="sheet-head" id="sheetHead">
+      <button type="button" class="grabber" id="grabber" aria-label="Gør kortet større eller mindre"></button>
+    </div>
+    <div class="sheet-body" id="sheetBody">
 
     <div id="formView">
       <!-- The answer to "is it Prøvestenen?" -->
@@ -192,6 +195,7 @@
         <button type="button" class="btn btn-ghost small" data-install>Installer appen</button>
       </div>
     </div>
+    </div>
   </section>
 </div>
 
@@ -255,8 +259,8 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="config.js?v=20"></script>
-<script src="plume.js?v=20"></script>
-<script src="app.js?v=20"></script>
+<script src="config.js?v=24"></script>
+<script src="plume.js?v=24"></script>
+<script src="app.js?v=24"></script>
 </body>
 </html>
