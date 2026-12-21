@@ -1,7 +1,7 @@
 // ====== EDIT THESE TWO LINES AFTER SETUP (see SETUP.md) ======
 window.APP_CONFIG = {
   // The "Web app URL" you get when you deploy the Google Apps Script (ends in /exec)
-  ENDPOINT: "https://script.google.com/macros/s/AKfycbz2IdtETmIAXkrf5xudqnmQ6LDUkCmkZwKWhQ-K7jKM40u2dBu_1eZhfQbbpZ6gQm3_/exec",
+  ENDPOINT: "https://script.google.com/macros/s/AKfycbw9X26sUru080FRzQysQq5E03RFYoJsUIMcdiMqlBNj6g5tV67n6UF-beNVQ7GFsr47/exec",
 
   // The new email address you create for this app (shown in the privacy note)
   CONTACT_EMAIL: "amagerforurening@gmail.com",
