@@ -13,6 +13,24 @@
   // ================= quiet spam signals (sent with each report, see SETUP.md) =================
   // Nothing here changes what a person sees or does. The server only uses these to decide
   // whether a report looks automated; a suspicious report is saved but not emailed.
+  // Phones: move the map legend into the top of the panel so the map isn't crowded
+  (function () {
+    var mq = window.matchMedia("(max-width: 899px)");
+    var legend = $("legend"), mapHome = legend.parentNode, mapNext = legend.nextSibling;
+    function place() {
+      var sheet = document.querySelector(".sheet"), grabber = sheet && sheet.querySelector(".grabber");
+      if (mq.matches && sheet) {
+        sheet.insertBefore(legend, grabber ? grabber.nextSibling : sheet.firstChild);
+        legend.classList.add("in-sheet");
+      } else {
+        mapHome.insertBefore(legend, mapNext);
+        legend.classList.remove("in-sheet");
+      }
+    }
+    place();
+    if (mq.addEventListener) mq.addEventListener("change", place); else if (mq.addListener) mq.addListener(place);
+  })();
+
   var guard = (function () {
     var t0 = Date.now(), taps = 0, token = null, tokenAt = 0, tokenReq = null;
     function count() { if (taps < 9999) taps++; }

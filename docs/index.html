@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="style.css?v=17">
+  <link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
 <div class="app">
@@ -53,9 +53,9 @@
     </div>
 
     <div class="legend" id="legend" hidden>
-      <span><i class="swatch prov"></i>Luft fra Prøvestenen</span>
-      <span><i class="swatch cph"></i>Luft fra Lufthavnen</span>
-      <span id="legendCone" hidden><i class="swatch cone"></i>Her kommer lugten nok fra</span>
+      <span><i class="swatch prov"></i><em class="lg-long">Luft fra </em>Prøvestenen</span>
+      <span><i class="swatch cph"></i><em class="lg-long">Luft fra </em>Lufthavnen</span>
+      <span id="legendCone" hidden><i class="swatch cone"></i><em class="lg-long">Her kommer lugten nok fra</em><em class="lg-short">Lugtens retning</em></span>
     </div>
 
     <button class="fab" id="locateFab" aria-label="Find min position">
@@ -255,8 +255,8 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="config.js?v=17"></script>
-<script src="plume.js?v=17"></script>
-<script src="app.js?v=17"></script>
+<script src="config.js?v=20"></script>
+<script src="plume.js?v=20"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>
