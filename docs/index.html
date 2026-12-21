@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Anmeld lugt – Amager</title>
+  <meta name="description" content="Meld lugtgener på Amager. Se på kortet, om vinden kommer fra Prøvestenen.">
+  <meta name="theme-color" content="#0c1c26">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon-64.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Anmeld lugt">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="style.css?v=17">
+</head>
+<body>
+<div class="app">
+
+  <!-- ===================== MAP ===================== -->
+  <section class="map-wrap" aria-label="Kort">
+    <div id="map" role="application" aria-label="Kort over Amager med din position, Prøvestenen og vindretningen"></div>
+    <canvas id="windCanvas" aria-hidden="true"></canvas>
+
+    <header class="topbar">
+      <div class="brand">
+        <img src="icons/icon-192.png" alt="" width="30" height="30">
+        <span>Anmeld lugt</span>
+      </div>
+      <div class="top-actions">
+      <button class="pill-btn" id="installTop" hidden>
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 3.5v11m0 0l-4.2-4.2M12 14.5l4.2-4.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 15.5v2.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        Installer
+      </button>
+      <button class="icon-btn" id="infoBtn" aria-label="Om appen og privatliv">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.25" fill="currentColor"/></svg>
+      </button>
+      </div>
+    </header>
+
+    <div class="wind-badge" id="windBadge">
+      <div class="compass" aria-hidden="true">
+        <span class="n">N</span>
+        <svg id="compassArrow" viewBox="0 0 40 40"><path d="M20 6 L26 22 L20 19 L14 22 Z" fill="currentColor"/><path d="M20 19 L20 33" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      </div>
+      <div class="wind-text">
+        <strong id="windMain">Henter vind…</strong>
+        <span id="windSub">DMI · Københavns Lufthavn</span>
+      </div>
+    </div>
+
+    <div class="legend" id="legend" hidden>
+      <span><i class="swatch prov"></i>Luft fra Prøvestenen</span>
+      <span><i class="swatch cph"></i>Luft fra Lufthavnen</span>
+      <span id="legendCone" hidden><i class="swatch cone"></i>Her kommer lugten nok fra</span>
+    </div>
+
+    <button class="fab" id="locateFab" aria-label="Find min position">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="currentColor"/><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 1.8v3.4M12 18.8v3.4M1.8 12h3.4M18.8 12h3.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+  </section>
+
+  <!-- ===================== SHEET ===================== -->
+  <section class="sheet">
+    <div class="grabber" aria-hidden="true"></div>
+
+    <div id="formView">
+      <!-- The answer to "is it Prøvestenen?" -->
+      <div class="verdict" id="verdict" data-state="nopos" aria-live="polite">
+        <div class="verdict-icon" aria-hidden="true"></div>
+        <div class="verdict-body">
+          <h1 id="verdictTitle">Hvor er du?</h1>
+          <p id="verdictText">Del din position, så kan vi se, om vinden kommer fra Prøvestenen.</p>
+          <button type="button" class="btn btn-dark" id="locateBtn">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5c-3.9 0-7 3-7 6.9 0 5 7 12.1 7 12.1s7-7.1 7-12.1c0-3.9-3.1-6.9-7-6.9z" fill="currentColor"/><circle cx="12" cy="9.4" r="2.6" fill="var(--btn-dark-ink)"/></svg>
+            Brug min position
+          </button>
+          <p class="hint" id="verdictHint">…eller tryk på kortet, hvor du er.</p>
+        </div>
+      </div>
+
+      <form id="report" novalidate>
+        <fieldset class="block" id="timeBlock">
+          <legend>Hvornår startede lugten?</legend>
+          <input type="datetime-local" id="startTime" aria-label="Lugten startede">
+          <div class="quick" id="startQuick" role="group" aria-label="Hurtigvalg for start">
+            <button type="button" data-min="0">Nu</button>
+            <button type="button" data-min="15" aria-label="15 minutter siden">−15 min</button>
+            <button type="button" data-min="30" aria-label="30 minutter siden">−30 min</button>
+            <button type="button" data-min="60" aria-label="1 time siden">−1 time</button>
+          </div>
+
+          <label class="toggle">
+            <input type="checkbox" id="ended">
+            <span class="switch" aria-hidden="true"></span>
+            <span>Lugten er væk igen</span>
+          </label>
+
+          <div id="endWrap" class="end-wrap" hidden>
+            <label class="field-label" for="endTime">Hvornår forsvandt den?</label>
+            <input type="datetime-local" id="endTime">
+            <div class="quick" id="endQuick" role="group" aria-label="Hurtigvalg for slut">
+              <button type="button" data-min="0">Nu</button>
+              <button type="button" data-min="15" aria-label="15 minutter siden">−15 min</button>
+              <button type="button" data-min="30" aria-label="30 minutter siden">−30 min</button>
+            </div>
+          </div>
+          <p class="time-summary" id="timeSummary"></p>
+        </fieldset>
+
+        <fieldset class="block" id="smellBlock">
+          <legend>Hvad lugter det af?</legend>
+          <div class="chips">
+            <label class="chip"><input type="checkbox" name="smell" value="Olie / benzin / diesel"><span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 20.5h10"/><path d="M5.5 20.5V5a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 1 13.5 5v15.5"/><rect x="7.5" y="6" width="4" height="3.5" rx=".8"/><path d="M13.5 10h1.8a1.7 1.7 0 0 1 1.7 1.7v4.6a1.6 1.6 0 0 0 3.2 0V8.6L17.6 6"/></svg></i>Olie / benzin</span></label>
+            <label class="chip"><input type="checkbox" name="smell" value="Brændt / asfalt / tjære"><span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-3.8 0-6.5-2.7-6.5-6.3 0-3.2 2.1-5 3.4-7.7.5 1.9 1.5 3 2.5 3.5.3-3 1.4-5.4 3.7-7 -.3 2.9 1.2 4.7 2.3 6.3.9 1.4 1.6 2.9 1.6 4.9 0 3.6-3 6.3-7 6.3z"/><path d="M12 21c-1.6 0-2.9-1.1-2.9-2.8 0-1.8 1.5-2.7 2.2-4.3 1 1 3.6 2.3 3.6 4.4 0 1.6-1.3 2.7-2.9 2.7z"/></svg></i>Brændt / asfalt</span></label>
+            <label class="chip"><input type="checkbox" name="smell" value="Gas / svovl / rådne æg"><span><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="15.5" r="4"/><circle cx="16" cy="9.5" r="2.8"/><circle cx="16.8" cy="17.6" r="1.9"/><circle cx="9.6" cy="6" r="1.6"/></svg></i>Gas / svovl</span></label>
+            <label class="chip"><input type="checkbox" name="smell" value="Kemikalier / opløsningsmiddel"><span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5h6"/><path d="M10.2 3.5v5.4L5 17.8a1.8 1.8 0 0 0 1.6 2.7h10.8a1.8 1.8 0 0 0 1.6-2.7l-5.2-8.9V3.5"/><path d="M7.4 14h9.2"/><circle cx="10.5" cy="17" r=".6" fill="currentColor"/><circle cx="13.6" cy="16.2" r=".6" fill="currentColor"/></svg></i>Kemisk</span></label>
+            <label class="chip"><input type="checkbox" name="smell" value="Flybrændstof / udstødning"><span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.2 20.5l1.8-.9 1.8.9v-1.9l-1.3-1.1v-4l7-2.6v-1.7l-7 1.4V5.2c0-.9-.7-1.7-1.5-1.7s-1.5.8-1.5 1.7v5.4L2.5 9.2v1.7l7 2.6v4l-1.3 1.1z" transform="translate(1.5 0)"/></svg></i>Flybrændstof</span></label>
+            <label class="chip"><input type="checkbox" name="smell" value="Kloak / affald"><span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6.5h15"/><path d="M9.5 6.5V4.8c0-.7.6-1.3 1.3-1.3h2.4c.7 0 1.3.6 1.3 1.3v1.7"/><path d="M6.3 6.5l.9 12.6c.1.8.7 1.4 1.5 1.4h6.6c.8 0 1.4-.6 1.5-1.4l.9-12.6"/><path d="M10 10.5v6M14 10.5v6"/></svg></i>Kloak / affald</span></label>
+            <label class="chip chip-wide"><input type="checkbox" name="smell" value="Andet" id="smellOther"><span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.2 4.8a2.1 2.1 0 0 1 3 3L8.4 17.6l-4 1 1-4z"/><path d="M13.6 6.4l4 4"/></svg></i>Andet</span></label>
+          </div>
+          <label class="field-label" for="description">Beskriv med dine egne ord <span class="opt" id="descOpt">(valgfrit)</span></label>
+          <textarea id="description" name="description" rows="2" maxlength="1000" placeholder="F.eks. sød tjærelugt, svier i øjnene, startede for 10 min. siden"></textarea>
+        </fieldset>
+
+        <fieldset class="block">
+          <legend>Hvor kraftig? <span class="opt">(valgfrit)</span></legend>
+          <div class="scale" role="radiogroup" aria-label="Styrke fra 1 til 5">
+            <label><input type="radio" name="intensity" value="1"><span>1</span></label>
+            <label><input type="radio" name="intensity" value="2"><span>2</span></label>
+            <label><input type="radio" name="intensity" value="3"><span>3</span></label>
+            <label><input type="radio" name="intensity" value="4"><span>4</span></label>
+            <label><input type="radio" name="intensity" value="5"><span>5</span></label>
+          </div>
+          <div class="scale-ends"><span>Svag</span><span id="intensityLabel"></span><span>Meget kraftig</span></div>
+        </fieldset>
+
+        <details class="block contact">
+          <summary>Vil du have svar fra kommunen? <span class="opt">(valgfrit)</span></summary>
+          <p class="contact-note">Skriv det, du har lyst til. Så giver vi dine kontaktoplysninger videre til Københavns Kommune sammen med meldingen, så de kan svare dig. Lad felterne stå tomme, hvis du vil være anonym.</p>
+          <div class="contact-fields">
+            <input id="name" name="name" type="text" maxlength="100" autocomplete="name" placeholder="Navn (valgfrit)" aria-label="Navn, valgfrit">
+            <input id="email" name="email" type="email" maxlength="150" autocomplete="email" inputmode="email" placeholder="E-mail (valgfrit)" aria-label="E-mail, valgfrit">
+            <input id="phone" name="phone" type="tel" maxlength="30" autocomplete="tel" inputmode="tel" placeholder="Telefon (valgfrit)" aria-label="Telefon, valgfrit">
+          </div>
+          <label class="toggle small receipt-row" id="receiptRow" hidden>
+            <input type="checkbox" id="receipt" checked>
+            <span class="switch" aria-hidden="true"></span>
+            <span>Send mig en kopi af mailen til kommunen</span>
+          </label>
+          <div class="remember-row">
+            <label class="toggle small">
+              <input type="checkbox" id="remember" checked>
+              <span class="switch" aria-hidden="true"></span>
+              <span>Husk på denne telefon</span>
+            </label>
+            <button type="button" class="linklike" id="forget" hidden>Glem mine oplysninger</button>
+          </div>
+        </details>
+
+        <div class="hp" aria-hidden="true"><label>Website <input name="website" type="text" tabindex="-1" autocomplete="off"></label></div>
+
+        <div class="send-bar">
+          <p class="form-status" id="formStatus" role="alert"></p>
+          <button type="submit" class="btn btn-primary" id="submit">Send melding</button>
+          <p class="fineprint">Når du sender, gemmes tidspunkt, position og din beskrivelse. <button type="button" class="linklike" data-open-info>Læs om privatliv</button></p>
+        </div>
+      </form>
+    </div>
+
+    <!-- ===================== DONE ===================== -->
+    <div id="doneView" class="done" hidden>
+      <div class="done-check" aria-hidden="true">
+        <svg viewBox="0 0 52 52" width="64" height="64"><circle cx="26" cy="26" r="24" fill="none" stroke="currentColor" stroke-width="3"/><path d="M15 27 L23 34 L38 18" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <h1>Tak – din melding er sendt</h1>
+      <p id="doneText"></p>
+      <div class="callout">
+        <strong>Lugter det stadig?</strong>
+        <p>Ring til Københavns Kommune. Kommer klagen mens lugten er der, kan de ofte sende en tilsynsførende ud med det samme.</p>
+        <a class="btn btn-dark" href="tel:+4533663366">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z" fill="currentColor"/></svg>
+          Ring 33 66 33 66
+        </a>
+      </div>
+      <button type="button" class="btn btn-ghost" id="again">Send en ny melding</button>
+      <div class="install-tip" id="installTip" hidden>
+        <p>Læg appen på din hjemmeskærm, så har du den klar næste gang det lugter.</p>
+        <button type="button" class="btn btn-ghost small" data-install>Installer appen</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ===================== INFO SHEET ===================== -->
+<div class="overlay" id="info" hidden>
+  <div class="overlay-backdrop" data-close></div>
+  <div class="overlay-panel" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+    <button class="icon-btn close" data-close aria-label="Luk">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <h2 id="infoTitle">Om Anmeld lugt</h2>
+    <p>Et uafhængigt borgerinitiativ, der samler lugtmeldinger fra Amager med position og den aktuelle vind fra DMI. Så bliver det lettere at se, om lugten kommer fra Prøvestenen, Lufthavnen eller et helt andet sted.</p>
+
+    <h3>Sådan læser du kortet</h3>
+    <ul class="key">
+      <li><span class="k k-you"></span>Dig. Træk i prikken eller tryk på kortet for at flytte den.</li>
+      <li><span class="k k-prov"></span>Prøvestenen og den retning, luften derfra driver lige nu</li>
+      <li><span class="k k-cph"></span>Københavns Lufthavn og den retning, luften derfra driver lige nu</li>
+      <li><span class="k k-cone"></span>Fra din prik mod vinden: her kommer lugten mest sandsynligt fra</li>
+      <li><span class="k k-lines"></span>De små streger viser, hvordan vinden blæser</li>
+    </ul>
+
+    <h3>Læg den på hjemmeskærmen</h3>
+    <p>Så åbner den som en app, uden adresselinje, og er klar med ét tryk.</p>
+    <button type="button" class="btn btn-ghost small" data-install>Installer appen</button>
+
+    <h3 id="privacy">Privatliv</h3>
+    <p>Når du sender, gemmes tidspunkt, din position, lugtbeskrivelse, styrke og vinddata. Meldingen gemmes i et Google Sheet og sendes som e-mail til den ansvarlige for appen<span id="privKommune"></span>.</p>
+    <p>Vælger du “Send mig en kopi”, får du den samme mail, som kommunen får, på din e-mail.</p>
+    <p>Vælger du “Husk på denne telefon”, gemmes navn, e-mail og telefon kun på din egen telefon, så du slipper for at skrive dem igen. Du kan altid trykke “Glem mine oplysninger”.</p>
+    <p>Navn, e-mail og telefon er valgfrie. Skriver du dem, giver vi dem videre til Københavns Kommune sammen med meldingen, så kommunen kan svare dig. Skriver du dem ikke, er meldingen anonym.</p>
+    <p>Oplysningerne bruges kun til at dokumentere lugtgener og slettes senest 2 år efter. Du kan få indsigt eller få dem slettet ved at skrive til <a id="privContact" href="#">den ansvarlige</a>.</p>
+    <p>For at stoppe spam sender appen også et tilfældigt nummer for din telefon og et par tekniske oplysninger, fx hvor længe siden var åben, og om der blev trykket på den. Det kan ikke bruges til at finde ud af, hvem du er, og bruges kun til at sortere automatiske meldinger fra.</p>
+    <p class="muted">Ingen cookies, ingen reklamer, ingen sporing på tværs af sider. Kortdata © OpenStreetMap-bidragydere. Vind © DMI.</p>
+  </div>
+</div>
+
+<!-- ===================== INSTALL GUIDE ===================== -->
+<div class="overlay" id="installSheet" hidden>
+  <div class="overlay-backdrop" data-close-install></div>
+  <div class="overlay-panel install-panel" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+    <button class="icon-btn close" data-close-install aria-label="Luk">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <div class="install-head">
+      <img src="icons/icon-192.png" alt="" width="56" height="56">
+      <div>
+        <h2 id="installTitle">Læg appen på hjemmeskærmen</h2>
+        <p id="installSub">Det tager 10 sekunder og er gratis.</p>
+      </div>
+    </div>
+    <ol class="steps" id="installSteps"></ol>
+    <div id="installExtra"></div>
+  </div>
+  <div class="point-arrow" id="pointArrow" hidden aria-hidden="true">
+    <svg viewBox="0 0 40 60" width="34" height="52"><path d="M20 4v46M8 38l12 14 12-14" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="config.js?v=17"></script>
+<script src="plume.js?v=17"></script>
+<script src="app.js?v=17"></script>
+</body>
+</html>

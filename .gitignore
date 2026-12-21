@@ -1,0 +1,21 @@
+# OS clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Python / Node leftovers from local testing
+__pycache__/
+*.pyc
+node_modules/
+
+# Local Claude Code settings (personal). launch.json (the local preview server) is kept.
+.claude/settings.local.json
+
+# Logs and scratch
+*.log
+tmp/
