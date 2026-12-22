@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Meldinger om lugt – Amager</title>
+  <meta name="description" content="Se på kortet, hvor og hvornår der er meldt lugt på Amager, og hvor vinden kom fra.">
+  <meta name="theme-color" content="#0c1c26">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon-64.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="style.css?v=28">
+  <link rel="stylesheet" href="meldinger.css?v=28">
+</head>
+<body class="reports-page">
+<div class="r-app">
+
+  <section class="r-map" aria-label="Kort over meldinger">
+    <div id="rmap"></div>
+    <header class="r-top">
+      <a class="pill-btn r-back" href="./">
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Meld lugt
+      </a>
+    </header>
+    <div class="r-key" aria-hidden="true">
+      <span><i class="dot prov"></i>Vind fra Prøvestenen</span>
+      <span><i class="dot cph"></i>Vind fra Lufthavnen</span>
+      <span><i class="dot other"></i>Anden / ukendt</span>
+    </div>
+  </section>
+
+  <section class="r-panel" aria-labelledby="rTitle">
+    <h1 id="rTitle">Meldinger om lugt</h1>
+    <p class="r-sub">Alle meldinger fra Anmeld lugt. Farven viser, hvor vinden kom fra, da lugten startede.</p>
+
+    <div class="r-filters">
+      <div class="seg" role="group" aria-label="Periode" id="period">
+        <button type="button" data-days="1">Døgn</button>
+        <button type="button" data-days="7">Uge</button>
+        <button type="button" data-days="30" aria-pressed="true">Måned</button>
+        <button type="button" data-days="365">År</button>
+      </div>
+      <div class="r-toggles" role="group" aria-label="Vis meldinger med vind fra">
+        <button type="button" class="tg" data-cat="prov" aria-pressed="true"><i class="dot prov"></i>Prøvestenen</button>
+        <button type="button" class="tg" data-cat="cph" aria-pressed="true"><i class="dot cph"></i>Lufthavnen</button>
+        <button type="button" class="tg" data-cat="other" aria-pressed="true"><i class="dot other"></i>Anden</button>
+      </div>
+    </div>
+
+    <div id="rStatus" class="r-status" role="status">Henter meldinger…</div>
+
+    <div id="rStats" hidden>
+      <div class="r-count"><strong id="rCount">0</strong> <span id="rCountLabel">meldinger</span></div>
+      <div class="r-share" id="rShare" aria-hidden="true"></div>
+      <ul class="r-share-legend" id="rShareLegend"></ul>
+
+      <h2>Hvornår</h2>
+      <div class="r-chart" id="rChart"></div>
+
+      <h2>Hvad lugtede det af</h2>
+      <ul class="r-smells" id="rSmells"></ul>
+    </div>
+
+    <p class="r-privacy">
+      Positionerne er rundet af til et felt på ca. 200 × 200 m, så ingen enkelt adresse kan ses.
+      Navne, kontaktoplysninger og det, folk selv har skrevet, forlader aldrig serveren.
+      Meldinger, der ligner spam, er ikke med.
+    </p>
+  </section>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="config.js?v=28"></script>
+<script src="plume.js?v=28"></script>
+<script src="meldinger.js?v=28"></script>
+</body>
+</html>

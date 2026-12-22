@@ -1,0 +1,230 @@
+/* Anmeld lugt – map of all reports.
+   Reads the public, anonymised feed (ENDPOINT?reports=1): time, a ~200 m grid square, smell types,
+   strength, wind and the verdict. Contact details and free text never leave the server. */
+(function () {
+  "use strict";
+  var CFG = window.APP_CONFIG || {};
+  var $ = function (id) { return document.getElementById(id); };
+  var reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var SHORT = {
+    "Olie / benzin / diesel": "Olie / benzin", "Brændt / asfalt / tjære": "Brændt / asfalt",
+    "Gas / svovl / rådne æg": "Gas / svovl", "Kemikalier / opløsningsmiddel": "Kemisk",
+    "Flybrændstof / udstødning": "Flybrændstof", "Kloak / affald": "Kloak / affald", "Andet": "Andet",
+  };
+  var CAT_NAME = { prov: "Prøvestenen", cph: "Lufthavnen", other: "Anden / ukendt" };
+  var DIR8 = ["nord", "nordøst", "øst", "sydøst", "syd", "sydvest", "vest", "nordvest"];
+  function dir8(d) { return DIR8[Math.round(((d % 360) + 360) % 360 / 45) % 8]; }
+  function cat(r) {
+    if (r.p === "yes" || r.p === "maybe") return "prov";
+    if (r.c === "yes" || r.c === "maybe") return "cph";
+    return "other";
+  }
+  var TZ = "Europe/Copenhagen";
+  var fmtDay = new Intl.DateTimeFormat("da-DK", { day: "numeric", month: "short", timeZone: TZ });
+  var fmtTime = new Intl.DateTimeFormat("da-DK", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
+  var fmtWeekday = new Intl.DateTimeFormat("da-DK", { weekday: "short", day: "numeric", month: "short", timeZone: TZ });
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  // ---------- map ----------
+  var map = L.map("rmap", { zoomControl: false, attributionControl: true }).setView([55.645, 12.6], 12);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  }).addTo(map);
+  map.attributionControl.setPrefix(false);
+  L.control.zoom({ position: "bottomright" }).addTo(map);
+
+  // The two sources, as on the front page
+  [["prov", "#b5179e", "Prøvestenen"], ["cph", "#c98a00", "Lufthavnen"]].forEach(function (s) {
+    if (!window.Plume || !Plume.footprint) return;
+    L.polygon(Plume.footprint(s[0]), { color: s[1], weight: 2, fillColor: s[1], fillOpacity: 0.18, interactive: false }).addTo(map);
+    var c = Plume.SOURCES[s[0]].center;
+    L.marker([c.lat, c.lon], {
+      interactive: false, keyboard: false,
+      icon: L.divIcon({ className: "r-src-label", html: '<span><i class="dot ' + s[0] + '"></i>' + s[2] + "</span>", iconSize: null }),
+    }).addTo(map);
+  });
+  var layer = L.layerGroup().addTo(map);
+
+  // ---------- state ----------
+  var all = [], days = 30, show = { prov: true, cph: true, other: true }, firstFit = true;
+
+  function filtered() {
+    var since = Date.now() - days * 86400000;
+    return all.filter(function (r) { return r.time >= since && show[r.cat]; });
+  }
+
+  function render() {
+    var list = filtered();
+    drawMap(list);
+    drawStats(list);
+  }
+
+  // One marker per grid square; size grows with the number of reports, colour = most common source
+  function drawMap(list) {
+    layer.clearLayers();
+    var cells = {};
+    list.forEach(function (r) {
+      var k = r.lat + "," + r.lon;
+      (cells[k] = cells[k] || { lat: r.lat, lon: r.lon, items: [] }).items.push(r);
+    });
+    var bounds = [];
+    Object.keys(cells).forEach(function (k) {
+      var cell = cells[k], n = cell.items.length, count = { prov: 0, cph: 0, other: 0 };
+      cell.items.forEach(function (r) { count[r.cat]++; });
+      var main = ["prov", "cph", "other"].sort(function (a, b) { return count[b] - count[a]; })[0];
+      var size = Math.round(18 + Math.min(26, 7 * Math.sqrt(n - 1)));
+      var m = L.marker([cell.lat, cell.lon], {
+        title: n + (n === 1 ? " melding" : " meldinger"),
+        icon: L.divIcon({
+          className: "r-cell " + main, iconSize: [size, size],
+          html: n > 1 ? "<span>" + n + "</span>" : "",
+        }),
+        riseOnHover: true,
+      });
+      m.bindPopup(function () { return popupHtml(cell.items); }, { maxWidth: 290, autoPanPadding: [20, 80] });
+      m.addTo(layer);
+      bounds.push([cell.lat, cell.lon]);
+    });
+    if (firstFit && bounds.length) {
+      firstFit = false;
+      Plume && Plume.SOURCES && ["prov", "cph"].forEach(function (s) { var c = Plume.SOURCES[s].center; bounds.push([c.lat, c.lon]); });
+      map.fitBounds(bounds, { padding: [50, 50], maxZoom: 14, animate: false });
+    }
+  }
+
+  function popupHtml(items) {
+    items = items.slice().sort(function (a, b) { return b.time - a.time; });
+    var shown = items.slice(0, 8), h = '<div class="r-pop"><strong>' + items.length + (items.length === 1 ? " melding" : " meldinger") + " her</strong><ul>";
+    shown.forEach(function (r) {
+      var d = new Date(r.time), parts = [];
+      var smells = (r.s || []).map(function (x) { return SHORT[x] || x; });
+      if (!smells.length && r.d) smells = ["Egen beskrivelse"];
+      parts.push(smells.join(", ") || "Ikke angivet");
+      if (r.k) parts.push("styrke " + r.k + "/5");
+      var wind = r.ws == null ? "" : r.ws < 1 ? "næsten vindstille" : "vind fra " + dir8(r.wd) + " " + String(r.ws).replace(".", ",") + " m/s";
+      var end = r.e ? "–" + fmtTime.format(new Date(r.e)) : "";
+      h += '<li><i class="dot ' + r.cat + '"></i><div><b>' + esc(fmtWeekday.format(d) + " kl. " + fmtTime.format(d) + end) + "</b>" +
+        "<span>" + esc(parts.join(" · ")) + "</span>" +
+        (wind ? "<span>" + esc(wind) + (r.cat !== "other" ? " – fra " + CAT_NAME[r.cat] : "") + "</span>" : "") + "</div></li>";
+    });
+    if (items.length > shown.length) h += '<li class="more">… og ' + (items.length - shown.length) + " mere</li>";
+    return h + "</ul></div>";
+  }
+
+  // ---------- panel ----------
+  function drawStats(list) {
+    $("rStats").hidden = false;
+    $("rCount").textContent = list.length;
+    var periodText = { 1: "det sidste døgn", 7: "den sidste uge", 30: "den sidste måned", 365: "det sidste år" }[days];
+    $("rCountLabel").textContent = (list.length === 1 ? "melding " : "meldinger ") + periodText;
+
+    var count = { prov: 0, cph: 0, other: 0 };
+    list.forEach(function (r) { count[r.cat]++; });
+    var share = $("rShare"), leg = $("rShareLegend");
+    share.innerHTML = ""; leg.innerHTML = "";
+    ["prov", "cph", "other"].forEach(function (c) {
+      if (!list.length) return;
+      var pct = count[c] / list.length * 100;
+      if (pct > 0) { var s = document.createElement("i"); s.className = c; s.style.width = pct + "%"; share.appendChild(s); }
+      var li = document.createElement("li");
+      li.innerHTML = '<i class="dot ' + c + '"></i>' + esc(CAT_NAME[c]) + " <b>" + Math.round(pct) + " %</b>";
+      leg.appendChild(li);
+    });
+    share.hidden = !list.length;
+
+    drawChart(list);
+
+    var tally = {};
+    list.forEach(function (r) {
+      var s = (r.s || []);
+      if (!s.length && r.d) s = ["Egen beskrivelse"];
+      s.forEach(function (x) { tally[x] = (tally[x] || 0) + 1; });
+    });
+    var top = Object.keys(tally).sort(function (a, b) { return tally[b] - tally[a]; });
+    var max = top.length ? tally[top[0]] : 1, ul = $("rSmells");
+    ul.innerHTML = top.length ? "" : '<li class="empty">Ingen meldinger i perioden.</li>';
+    top.forEach(function (x) {
+      var li = document.createElement("li");
+      li.innerHTML = "<span>" + esc(SHORT[x] || x) + "</span><i style=\"width:" + (tally[x] / max * 100) + '%"></i><b>' + tally[x] + "</b>";
+      ul.appendChild(li);
+    });
+  }
+
+  // Bars over time, stacked by source. Hour bars for a day, day bars for a week/month, week bars for a year.
+  function drawChart(list) {
+    var unit = days === 1 ? 3600000 : days === 365 ? 7 * 86400000 : 86400000;
+    var n = days === 1 ? 24 : days === 7 ? 7 : days === 30 ? 30 : 53;
+    var now = Date.now(), bins = [];
+    for (var i = 0; i < n; i++) bins.push({ prov: 0, cph: 0, other: 0 });
+    list.forEach(function (r) {
+      var idx = n - 1 - Math.floor((now - r.time) / unit);
+      if (idx >= 0 && idx < n) bins[idx][r.cat]++;
+    });
+    var max = 1;
+    bins.forEach(function (b) { max = Math.max(max, b.prov + b.cph + b.other); });
+    var W = 320, H = 96, gap = n > 30 ? 1 : 2, bw = (W - gap * (n - 1)) / n, svg = "";
+    bins.forEach(function (b, i) {
+      var x = i * (bw + gap), y = H;
+      ["other", "cph", "prov"].forEach(function (c) {
+        if (!b[c]) return;
+        var h = b[c] / max * (H - 4);
+        y -= h;
+        svg += '<rect class="' + c + '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="1.5"/>';
+      });
+      if (!(b.prov + b.cph + b.other)) svg += '<rect class="none" x="' + x.toFixed(1) + '" y="' + (H - 2) + '" width="' + bw.toFixed(1) + '" height="2"/>';
+    });
+    var left = days === 1 ? "for 24 timer siden" : days === 365 ? "for et år siden" : fmtDay.format(new Date(now - (n - 1) * unit));
+    $("rChart").innerHTML =
+      '<svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" role="img" aria-label="Antal meldinger over tid">' + svg + "</svg>" +
+      '<div class="r-axis"><span>' + esc(left) + "</span><span>" + (days === 1 ? "nu" : "i dag") + "</span></div>" +
+      '<div class="r-axis-max">højeste: ' + max + (days === 1 ? " i en time" : days === 365 ? " på en uge" : " på en dag") + "</div>";
+  }
+
+  // ---------- controls ----------
+  Array.prototype.forEach.call(document.querySelectorAll("#period button"), function (b) {
+    b.addEventListener("click", function () {
+      days = Number(b.getAttribute("data-days"));
+      Array.prototype.forEach.call(document.querySelectorAll("#period button"), function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      render();
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".r-toggles .tg"), function (b) {
+    b.addEventListener("click", function () {
+      var c = b.getAttribute("data-cat"), on = b.getAttribute("aria-pressed") !== "true";
+      show[c] = on; b.setAttribute("aria-pressed", String(on));
+      render();
+    });
+  });
+
+  // ---------- data ----------
+  function status(text, isError) {
+    var el = $("rStatus");
+    el.hidden = !text; el.textContent = text || "";
+    el.classList.toggle("err", !!isError);
+  }
+  function load() {
+    if (!CFG.ENDPOINT || CFG.ENDPOINT.indexOf("http") !== 0) { status("Kortet er ikke sat op endnu (ENDPOINT mangler i config.js).", true); return; }
+    status("Henter meldinger…");
+    fetch(CFG.ENDPOINT + "?reports=1&t=" + Math.floor(Date.now() / 60000), { redirect: "follow" })
+      .then(function (res) { return res.json(); })
+      .then(function (j) {
+        if (!j.ok) throw new Error(j.error || "Ukendt fejl");
+        if (j.off) { status("Kortet over meldinger er slået fra."); return; }
+        if (!Array.isArray(j.reports)) { status("Serveren skal opdateres, før kortet kan vise meldinger (se SETUP.md).", true); return; }
+        all = (j.reports || []).map(function (r) {
+          r.time = Date.parse(r.t); r.cat = cat(r); return r;
+        }).filter(function (r) { return !isNaN(r.time) && typeof r.lat === "number" && typeof r.lon === "number"; });
+        status(all.length ? "" : "Der er ikke kommet nogen meldinger endnu.");
+        // Start on the shortest period that has something to show
+        if (all.length) {
+          var newest = Math.max.apply(null, all.map(function (r) { return r.time; }));
+          var age = (Date.now() - newest) / 86400000, pick = age < 1 ? 30 : age < 30 ? 30 : 365;
+          if (pick !== days) document.querySelector('#period [data-days="' + pick + '"]').click();
+        }
+        render();
+      })
+      .catch(function (e) { status("Kunne ikke hente meldingerne (" + e.message + "). Prøv igen om lidt.", true); });
+  }
+  load();
+})();

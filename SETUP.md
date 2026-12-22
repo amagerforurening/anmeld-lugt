@@ -138,6 +138,16 @@ The `[Prøvestenen]`, `[Prøvestenen?]`, `[Lufthavnen]` and `[Lufthavnen?]` tags
 - **Map tiles** come from OpenStreetMap's own tile server: free and with no key. OSM allows this for low-traffic sites as long as the "© OpenStreetMap" credit is shown (it is). If the app ever gets thousands of users a day, switch to a hosted tile provider. Only the `L.tileLayer(...)` line in `app.js` needs changing.
 - **The map library** (Leaflet 1.9.4) loads from unpkg.com with an integrity hash, so a tampered file would be refused.
 
+## The map of all reports (meldinger.html)
+
+The front page has a map button at the top (and a link after sending) to `meldinger.html`, a public map of all reports with filters for the period and the source, a chart over time and the most common smells.
+
+- **Where the data comes from:** the page asks the same Apps Script address for `?reports=1`. The script reads the sheet and returns only the time, the smell types, strength, wind, the verdict and the position **rounded to a ~200 m square**.
+- **What never leaves the server:** names, e-mail, phone, the free text, the street address, the device id, the browser and suspicious (quarantined) reports. The feed is built from a fixed list of allowed fields, and every value is checked for the expected shape (a time, a number, one of the known smell types), so even if a column is added or mixed up later, contact details cannot reach the page, a browser's network log or the cache.
+- **Turn it off:** set `PUBLIC_MAP: false` in `CONFIG` (the page then says the map is off). `PUBLIC_MAP_DAYS` sets how far back it goes (default 365).
+- **Load:** the answer is cached for 5 minutes, so a new report can take up to 5 minutes to appear.
+- **Needs the new backend:** paste the new `Code.gs` and deploy a new version (Deploy → Manage deployments → edit → New version). Until then the page says the server must be updated.
+
 ## Abuse protection
 
 The Apps Script address in `config.js` is public by nature: the app on GitHub Pages calls it from people's phones, so anyone can find it with "View source". Hiding it in git would change nothing, so the protection is in the backend.

@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="style.css?v=25">
+  <link rel="stylesheet" href="style.css?v=28">
 </head>
 <body>
 <div class="app">
@@ -35,6 +35,9 @@
         <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 3.5v11m0 0l-4.2-4.2M12 14.5l4.2-4.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 15.5v2.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
         Installer
       </button>
+      <a class="icon-btn" id="reportsLink" href="meldinger.html" aria-label="Se alle meldinger på et kort" title="Se alle meldinger">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="7" cy="8" r="2.6" fill="currentColor"/><circle cx="16.5" cy="7" r="1.9" fill="currentColor"/><circle cx="13" cy="15.5" r="3.4" fill="currentColor"/><circle cx="5.5" cy="17" r="1.6" fill="currentColor"/></svg>
+      </a>
       <button class="icon-btn" id="infoBtn" aria-label="Om appen og privatliv">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.25" fill="currentColor"/></svg>
       </button>
@@ -168,6 +171,7 @@
 
         <div class="send-bar">
           <p class="form-status" id="formStatus" role="alert"></p>
+          <div class="todo" id="todo" hidden><span class="todo-lead">Mangler:</span><span id="todoList"></span></div>
           <button type="submit" class="btn btn-primary" id="submit">Send melding</button>
           <p class="fineprint">Når du sender, gemmes tidspunkt, position og din beskrivelse. <button type="button" class="linklike" data-open-info>Læs om privatliv</button></p>
         </div>
@@ -190,6 +194,7 @@
         </a>
       </div>
       <button type="button" class="btn btn-ghost" id="again">Send en ny melding</button>
+      <a class="btn btn-ghost see-reports" href="meldinger.html">Se alle meldinger på kortet</a>
       <div class="install-tip" id="installTip" hidden>
         <p>Læg appen på din hjemmeskærm, så har du den klar næste gang det lugter.</p>
         <button type="button" class="btn btn-ghost small" data-install>Installer appen</button>
@@ -259,9 +264,9 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="config.js?v=25"></script>
-<script src="plume.js?v=25"></script>
-<script src="qr.js?v=25"></script>
-<script src="app.js?v=25"></script>
+<script src="config.js?v=28"></script>
+<script src="plume.js?v=28"></script>
+<script src="qr.js?v=28"></script>
+<script src="app.js?v=28"></script>
 </body>
 </html>

@@ -349,6 +349,7 @@
     drawCone();
     renderVerdict();
     clearStatus();
+    refreshSoon();
   }
 
   map.on("click", function (e) { setPos(e.latlng.lat, e.latlng.lng, null, "kort"); });
@@ -395,8 +396,9 @@
     }
     var t = new Date(w.observed);
     var time = isNaN(t) ? "" : "kl. " + t.toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" }).replace(":", ".");
-    $("windMain").textContent = (w.speed < CALM ? "Vindstille" : "Fra " + dir8(w.dir)) + " · " + fmt(w.speed, 1) + " m/s";
-    $("windSub").textContent = w.past ? time + ", da lugten startede" : "";
+    // Two short lines, so the card fits beside the buttons on a phone
+    $("windMain").textContent = w.speed < CALM ? "Vindstille" : "Fra " + dir8(w.dir);
+    $("windSub").textContent = fmt(w.speed, 1) + " m/s" + (w.past ? " · " + time + ", da lugten startede" : "");
     $("windBadge").title = "Vind målt af DMI i Københavns Lufthavn" + (time ? ", " + time : "");
     // The arrow shows where the air is going
     $("compassArrow").style.transform = "rotate(" + ((w.dir + 180) % 360) + "deg)";
@@ -742,6 +744,53 @@
   });
 
   function clearStatus() { $("formStatus").textContent = ""; }
+
+  // ----- What's still missing before the report can be sent (shown live above the button) -----
+  function chosenSmells() {
+    return Array.prototype.map.call(document.querySelectorAll('input[name="smell"]:checked'), function (c) { return c.value; });
+  }
+  function missing() {
+    var out = [], smells = chosenSmells(), desc = $("description").value.trim();
+    if (!state.pos) out.push({ label: "Din position", el: $("verdict"), msg: "Vis os hvor du er – brug knappen eller tryk på kortet." });
+    if (!smells.length && !desc) out.push({ label: "Hvad det lugter af", el: $("smellBlock"), msg: "Vælg hvad det lugter af, eller beskriv det." });
+    else if (smells.length === 1 && smells[0] === "Andet" && !desc) out.push({ label: "Beskriv lugten", el: $("description"), msg: "Skriv kort hvad det lugter af.", focus: true });
+    var tErr = timeProblem();
+    if (tErr) out.push({ label: "Tidspunkt", el: $("timeBlock"), msg: tErr });
+    return out;
+  }
+  function goTo(m, quiet) {
+    if (quiet) {
+      // A chip was tapped: it already says what's missing, so just take the user there
+      sheetCtl.reveal();
+      if (m.focus) { m.el.focus(); return; }
+      m.el.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+      m.el.classList.remove("attention"); void m.el.offsetWidth; m.el.classList.add("attention");
+      return;
+    }
+    complain(m.msg, m.focus ? null : m.el);
+    if (m.focus) { sheetCtl.reveal(); m.el.focus(); }
+  }
+  function refreshReady() {
+    var btn = $("submit");
+    if (btn.disabled) return; // sending
+    var list = missing(), box = $("todoList");
+    btn.classList.toggle("waiting", list.length > 0);
+    btn.setAttribute("aria-disabled", list.length ? "true" : "false");
+    $("todo").hidden = !list.length;
+    box.innerHTML = "";
+    list.forEach(function (m) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "todo-chip"; b.textContent = m.label;
+      b.addEventListener("click", function () { goTo(m, true); });
+      box.appendChild(b);
+    });
+    if (!list.length) clearStatus();
+  }
+  var readyTimer = null;
+  function refreshSoon() { clearTimeout(readyTimer); readyTimer = setTimeout(refreshReady, 0); }
+  ["input", "change", "click"].forEach(function (ev) { $("report").addEventListener(ev, refreshSoon); });
+  refreshSoon();
+  setInterval(refreshReady, 30000); // "now" moves, so a start time can drift in or out of range
   function complain(msg, el) {
     var st = $("formStatus");
     st.textContent = msg;
@@ -756,15 +805,12 @@
 
   $("report").addEventListener("submit", function (e) {
     e.preventDefault();
-    var smells = Array.prototype.map.call(document.querySelectorAll('input[name="smell"]:checked'), function (c) { return c.value; });
+    var smells = chosenSmells();
     var desc = $("description").value.trim();
     var intensityEl = document.querySelector('input[name="intensity"]:checked');
 
-    if (!state.pos) return complain("Vis os hvor du er – brug knappen eller tryk på kortet.", $("verdict"));
-    if (!smells.length && !desc) return complain("Vælg hvad det lugter af, eller beskriv det.", $("smellBlock"));
-    if (smells.length === 1 && smells[0] === "Andet" && !desc) { $("description").focus(); return complain("Skriv kort hvad det lugter af."); }
-    var tErr = timeProblem();
-    if (tErr) return complain(tErr, $("timeBlock"));
+    var todo = missing();
+    if (todo.length) return goTo(todo[0]);
     if (!CFG.ENDPOINT || CFG.ENDPOINT.indexOf("http") !== 0) return complain("Appen er ikke sat op endnu (ENDPOINT mangler i config.js).");
 
     var r = relation();
@@ -807,7 +853,7 @@
       .catch(function (err) {
         complain("Kunne ikke sende: " + err.message + ". Tjek forbindelsen og prøv igen.");
       })
-      .then(function () { btn.disabled = false; btn.textContent = "Send melding"; });
+      .then(function () { btn.disabled = false; btn.textContent = "Send melding"; refreshReady(); });
   });
 
   function isStandalone() {

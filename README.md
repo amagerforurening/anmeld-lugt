@@ -61,7 +61,7 @@ Phone (PWA on GitHub Pages)  ──POST──▶  Google Apps Script  ──▶ 
 
 | Path | What it is |
 |---|---|
-| `docs/` | The app, served by GitHub Pages: `index.html`, `app.js`, `style.css`, `plume.js`, `qr.js` (a small built-in QR code generator), the service worker, the manifest and the icons |
+| `docs/` | The app, served by GitHub Pages: `index.html`, `app.js`, `style.css`, `plume.js`, `qr.js` (a small built-in QR code generator), `meldinger.html/.js/.css` (the map of all reports), the service worker, the manifest and the icons |
 | `docs/config.js` | Settings: the Apps Script address, the contact email, and whether reports are forwarded to the municipality |
 | `backend/Code.gs` | Apps Script: receives reports, checks them, saves them in the sheet and sends the email |
 | `backend/Email.gs` | Apps Script: the HTML email and its map |
@@ -85,5 +85,7 @@ Then open http://localhost:8765. Location only works on `localhost` or over HTTP
 ## Privacy
 
 There are no cookies, ads or cross-site tracking. A report contains the time, position, smell, strength and wind. Contact details are optional, are only sent if the citizen types them, and go to the municipality so it can reply. "Husk på denne telefon" keeps them only on the citizen's own phone. The Apps Script address is public by design, because the page calls it from people's phones, so the protection lives in the backend. Hidden checks (a signed timing token, how fast the form was sent, taps, a random device ID, repeated text) quietly hold back automated reports: they are saved but never emailed. There are also per-device and daily limits, formula escaping in the sheet, and links are removed from the mails. See "Abuse protection" in [SETUP.md](SETUP.md). See the privacy note in the app and the GDPR section of [SETUP.md](SETUP.md).
+
+The public map of reports (`meldinger.html`) gets only the time, smell types, strength, wind, the verdict and a position rounded to about 200 m. Names, contact details, the free text and addresses never leave the server.
 
 Map data © OpenStreetMap contributors. Wind data © DMI.

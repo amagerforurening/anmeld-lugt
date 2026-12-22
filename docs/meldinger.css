@@ -1,0 +1,108 @@
+/* The map of reports (meldinger.html). Colours and base styles come from style.css. */
+
+.reports-page { --c-prov: var(--smell); --c-cph: var(--air); --c-other: #64748b; }
+@media (prefers-color-scheme: dark) { .reports-page { --c-other: #94a3b8; } }
+
+.r-app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+.r-map { position: relative; flex: 1 1 58%; min-height: 260px; isolation: isolate; }
+#rmap { position: absolute; inset: 0; background: var(--surface-2); }
+.r-panel {
+  flex: 0 1 42%; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--bg); padding: 18px 18px calc(env(safe-area-inset-bottom) + 20px);
+  border-radius: 22px 22px 0 0; margin-top: -20px; position: relative; z-index: 1;
+  box-shadow: 0 -6px 24px rgba(12, 28, 38, .08);
+}
+@media (min-width: 900px) {
+  .r-app { display: grid; grid-template-columns: 1fr 420px; }
+  .r-map { min-height: 0; }
+  .r-panel { margin: 0; border-radius: 0; box-shadow: -1px 0 0 var(--line); padding: 26px 28px 28px; }
+}
+
+.r-top { position: absolute; z-index: 1000; top: calc(env(safe-area-inset-top) + 12px); left: 14px; }
+.r-back { text-decoration: none; }
+.r-key {
+  position: absolute; z-index: 1000; left: 14px; bottom: 32px;
+  display: flex; flex-direction: column; gap: 3px; padding: 7px 12px 7px 10px; border-radius: 12px;
+  background: var(--surface); box-shadow: var(--shadow); font-size: 12.5px; color: var(--ink-2);
+}
+.r-key span { display: flex; align-items: center; gap: 7px; }
+@media (max-width: 899px) { .r-key { bottom: 34px; } }
+
+.dot { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; }
+.dot.prov { background: var(--c-prov); }
+.dot.cph { background: var(--c-cph); }
+.dot.other { background: var(--c-other); }
+
+/* Markers: one round dot per ~200 m square, with the count inside */
+.r-cell {
+  display: grid; place-items: center; border-radius: 50%;
+  border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .35);
+  color: #fff; font-weight: 700; font-size: 12px; line-height: 1;
+}
+.r-cell.prov { background: var(--c-prov); }
+.r-cell.cph { background: var(--c-cph); color: #2b1d00; }
+.r-cell.other { background: var(--c-other); }
+@media (prefers-color-scheme: dark) { .r-cell { border-color: #0a1116; } }
+.r-src-label span {
+  display: inline-flex; align-items: center; gap: 6px; transform: translate(-50%, -50%);
+  white-space: nowrap; background: var(--surface); color: var(--ink); padding: 3px 10px 3px 7px;
+  border-radius: 999px; font-size: 12.5px; font-weight: 650; box-shadow: var(--shadow); opacity: .92;
+}
+
+.r-pop strong { display: block; margin-bottom: 6px; font-size: 14px; }
+.r-pop ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 260px; overflow-y: auto; }
+.r-pop li { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.35; }
+.r-pop li .dot { margin-top: 4px; }
+.r-pop li b { display: block; font-weight: 650; }
+.r-pop li span { display: block; color: #4b5d68; }
+.r-pop li.more { color: #4b5d68; padding-left: 18px; }
+
+/* Panel */
+.r-panel h1 { margin: 0 0 4px; font-size: 22px; }
+.r-sub { margin: 0 0 14px; color: var(--ink-2); font-size: 14.5px; }
+.r-panel h2 { font-size: 15px; margin: 22px 0 8px; }
+.r-filters { display: grid; gap: 10px; margin-bottom: 14px; }
+.seg { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--surface-2); border-radius: 12px; padding: 3px; gap: 3px; }
+.seg button { border: 0; background: none; border-radius: 9px; padding: 8px 0; font-weight: 600; font-size: 14px; cursor: pointer; color: var(--ink-2); }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.r-toggles { display: flex; flex-wrap: wrap; gap: 6px; }
+.tg {
+  display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+  border: 1.5px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px 6px 10px;
+  font-size: 13.5px; font-weight: 600;
+}
+.tg[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
+
+.r-status { padding: 14px; border-radius: 12px; background: var(--surface); color: var(--ink-2); font-size: 14.5px; }
+.r-status.err { color: var(--danger); }
+.r-count { display: flex; align-items: baseline; gap: 8px; margin: 4px 0 10px; }
+.r-count strong { font-size: 34px; letter-spacing: -.02em; }
+.r-count span { color: var(--ink-2); }
+.r-share { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--surface-2); }
+.r-share i { display: block; height: 100%; }
+.r-share i.prov { background: var(--c-prov); }
+.r-share i.cph { background: var(--c-cph); }
+.r-share i.other { background: var(--c-other); }
+.r-share-legend { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--ink-2); }
+.r-share-legend li { display: flex; align-items: center; gap: 6px; }
+.r-share-legend b { color: var(--ink); }
+
+.r-chart svg { display: block; width: 100%; height: 96px; }
+.r-chart rect.prov { fill: var(--c-prov); }
+.r-chart rect.cph { fill: var(--c-cph); }
+.r-chart rect.other { fill: var(--c-other); }
+.r-chart rect.none { fill: var(--line); }
+.r-axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 4px; }
+.r-axis-max { font-size: 12px; color: var(--muted); }
+
+.r-smells { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.r-smells li { display: grid; grid-template-columns: 112px 1fr 28px; align-items: center; gap: 8px; font-size: 13.5px; }
+.r-smells li i { display: block; height: 8px; border-radius: 4px; background: var(--accent); opacity: .8; }
+.r-smells li b { text-align: right; }
+.r-smells li.empty { display: block; color: var(--muted); }
+
+.r-privacy { margin: 22px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+
+/* style.css lifts Leaflet's bottom controls above the front page's sheet; not needed here */
+.reports-page .leaflet-bottom { bottom: 20px !important; }
+@media (min-width: 900px) { .reports-page .leaflet-bottom { bottom: 0 !important; } }

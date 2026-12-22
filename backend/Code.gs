@@ -31,6 +31,12 @@ var CONFIG = {
   MAX_KOMMUNE_PER_DAY: 30,        // mails to the municipality per day; after that only you get them
   MAX_COPIES_PER_DAY: 20,         // copies to citizens per day, all addresses together
   MAX_COPIES_PER_EMAIL_6H: 5,     // copies to the same citizen address
+
+  // ---- The public map of reports (docs/meldinger.html) ----
+  // Shows reports with their position rounded to ~200 m, time, smell types, strength and wind.
+  // Never names, e-mail, phone, the free text, the address or suspicious reports. false = turn it off.
+  PUBLIC_MAP: true,
+  PUBLIC_MAP_DAYS: 365,           // how far back the map goes
 };
 
 // The smell types the app offers. Anything else sent to the server is dropped.
@@ -59,8 +65,92 @@ function underReceiptCap_(email) {
 }
 
 /** The app fetches a signed timestamp when the page loads and sends it back with the report. */
-function doGet() {
+function doGet(e) {
+  if (e && e.parameter && e.parameter.reports) {
+    try { return json_(publicReports_()); }
+    catch (err) { console.error(err); return json_({ ok: false, error: 'Serverfejl' }); }
+  }
   return json_({ ok: true, service: 'anmeld-lugt', token: makeToken_() });
+}
+
+/**
+ * The reports for the public map, with nothing that can identify anyone:
+ * the position snaps to the middle of a ~200 m grid square, and contact details, the free text,
+ * the street address and the device id are left out. Suspicious (quarantined) reports are skipped.
+ * Cached for 5 minutes, so many visitors don't each read the whole sheet.
+ */
+/**
+ * Last line of defence for the public map: copies ONLY these fields, and only values of the
+ * expected shape. Anything else (a name, an e-mail, a phone number, free text) cannot get through,
+ * even if a column is added or renamed later. Contact details are never read for the map at all.
+ */
+var PUBLIC_FIELDS_ = {
+  t: function (v) { return typeof v === 'string' && /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(v); },
+  e: function (v) { return typeof v === 'string' && /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(v); },
+  lat: function (v) { return typeof v === 'number' && isFinite(v); },
+  lon: function (v) { return typeof v === 'number' && isFinite(v); },
+  s: function (v) { return Array.isArray(v) && v.every(function (x) { return ALLOWED_SMELLS.indexOf(x) >= 0; }); },
+  p: function (v) { return v === null || v === 'yes' || v === 'maybe' || v === 'no'; },
+  c: function (v) { return v === null || v === 'yes' || v === 'maybe' || v === 'no'; },
+  d: function (v) { return v === 1; },
+  k: function (v) { return typeof v === 'number' && v >= 1 && v <= 5; },
+  wd: function (v) { return typeof v === 'number' && isFinite(v); },
+  ws: function (v) { return typeof v === 'number' && isFinite(v); },
+};
+function publicOnly_(rep) {
+  var o = {};
+  Object.keys(PUBLIC_FIELDS_).forEach(function (k) {
+    if (rep[k] !== undefined && PUBLIC_FIELDS_[k](rep[k])) o[k] = rep[k];
+  });
+  return o;
+}
+
+function publicReports_() {
+  if (!CONFIG.PUBLIC_MAP) return { ok: true, off: true, reports: [] };
+  var cache = CacheService.getScriptCache();
+  var hit = cache.get('pub_reports');
+  if (hit) return JSON.parse(hit);
+
+  var sh = sheet_(), rows = sh.getDataRange().getValues(), head = rows.shift() || [];
+  function col(name) { return head.indexOf(name); }
+  var C = {
+    start: col('Lugt startede'), end: col('Lugt stoppede'), prov: col('Fra Prøvestenen?'), cph: col('Fra Lufthavnen?'),
+    smells: col('Lugt (valgt)'), desc: col('Lugt (egen beskrivelse)'), strength: col('Styrke (1-5)'),
+    lat: col('Breddegrad'), lon: col('Længdegrad'), wdir: col('Vindretning (°)'), wspeed: col('Vindhastighed (m/s)'),
+    sent: col('Sendt til'),
+  };
+  var LV = { 'JA': 'yes', 'Muligvis': 'maybe', 'Nej': 'no' };
+  var since = Date.now() - CONFIG.PUBLIC_MAP_DAYS * 86400000;
+  var STEP_LAT = 0.002, STEP_LON = 0.0035; // ≈ 220 m each way at Amager's latitude
+  function snap(v, step) { return Math.round((Math.floor(v / step) + 0.5) * step * 1e5) / 1e5; }
+  function at(r, i) { return i < 0 ? '' : r[i]; }
+
+  var out = [];
+  for (var i = rows.length - 1; i >= 0 && out.length < 3000; i--) {
+    var r = rows[i];
+    if (String(at(r, C.sent)).indexOf('Ingen') === 0) continue; // suspicious: never shown
+    var start = at(r, C.start), lat = num_(at(r, C.lat)), lon = num_(at(r, C.lon));
+    if (!(start instanceof Date) || lat === null || lon === null) continue;
+    if (start.getTime() < since) continue;
+    var end = at(r, C.end);
+    var smells = String(at(r, C.smells) || '').split(', ').filter(function (x) { return ALLOWED_SMELLS.indexOf(x) >= 0; });
+    var rep = {
+      t: start.toISOString(),
+      lat: snap(lat, STEP_LAT), lon: snap(lon, STEP_LON),
+      s: smells,
+      p: LV[at(r, C.prov)] || null, c: LV[at(r, C.cph)] || null,
+    };
+    if (end instanceof Date) rep.e = end.toISOString();
+    if (String(at(r, C.desc) || '').trim()) rep.d = 1; // only *that* there was a description, never the text
+    var k = num_(at(r, C.strength)); if (k !== null) rep.k = k;
+    var wd = num_(at(r, C.wdir)), ws = num_(at(r, C.wspeed));
+    if (wd !== null && ws !== null) { rep.wd = Math.round(wd); rep.ws = Math.round(ws * 10) / 10; }
+    out.push(publicOnly_(rep));
+  }
+  var res = { ok: true, updated: new Date().toISOString(), days: CONFIG.PUBLIC_MAP_DAYS, reports: out };
+  var txt = JSON.stringify(res);
+  if (txt.length < 95000) cache.put('pub_reports', txt, 300);
+  return res;
 }
 
 function doPost(e) {

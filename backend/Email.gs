@@ -55,21 +55,41 @@ function destPt_(lat, lon, brg, km) {
 
 /** Map view (centre + zoom) that shows the citizen and the source that matters */
 function mapView_(rep) {
-  var target = null;
-  if (rep.prov.level === 'yes' || rep.prov.level === 'maybe') target = Plume.SOURCES.prov.center;
-  else if (rep.cph.level === 'yes' || rep.cph.level === 'maybe') target = Plume.SOURCES.cph.center;
-  else target = rep.prov.km <= rep.cph.km ? Plume.SOURCES.prov.center : Plume.SOURCES.cph.center;
-  // The citizen sits in the middle; zoom out until the whole source (centre ± ~1.5 km) fits around them.
-  var MARGIN_KM = 0.4;
-  var dyKm = Math.abs(rep.lat - target.lat) * 111 + MARGIN_KM;
-  var dxKm = Math.abs(rep.lon - target.lon) * 63 + MARGIN_KM;
-  // 600 x 340 px map: ~290 px free sideways and ~165 px up/down from the centre (room for the pin)
-  var mPerPx = Math.max(dxKm * 1000 / 290, dyKm * 1000 / 165);
-  // metres per pixel at zoom 0 at this latitude ≈ 156543 · cos(lat)
-  var zoom = Math.floor(Math.log(156543 * Math.cos(rep.lat * Math.PI / 180) / mPerPx) / Math.LN2);
-  zoom = Math.max(10, Math.min(14, zoom));
-  return { lat: rep.lat, lon: rep.lon, zoom: zoom };
+  var key;
+  if (rep.prov.level === 'yes' || rep.prov.level === 'maybe') key = 'prov';
+  else if (rep.cph.level === 'yes' || rep.cph.level === 'maybe') key = 'cph';
+  else key = rep.prov.km <= rep.cph.km ? 'prov' : 'cph';
+  var c = Plume.SOURCES[key].center;
+  // What must be visible: the citizen's pin, and the source (its middle ± ~0.6 km).
+  // Pick the closest whole zoom where both fit in the 600 x 340 image, then keep the citizen
+  // as near the middle as that zoom allows: the map only slides towards the source when it has to.
+  var W = 600, H = 340, SRC_KM = 0.6;
+  var dLat = SRC_KM / 111, dLon = SRC_KM / (111 * Math.cos(c.lat * Math.PI / 180));
+  function frame(z) {
+    var me = px_(rep.lat, rep.lon, z), a = px_(c.lat + dLat, c.lon - dLon, z), b = px_(c.lat - dLat, c.lon + dLon, z);
+    // the pin reaches ~44 px above the point; leave a little room on the other sides
+    var box = { minX: Math.min(me.x - 16, a.x), maxX: Math.max(me.x + 16, b.x), minY: Math.min(me.y - 44, a.y), maxY: Math.max(me.y + 8, b.y) };
+    box.fits = box.maxX - box.minX <= W - 20 && box.maxY - box.minY <= H - 20;
+    box.me = me;
+    return box;
+  }
+  var z = 15, f = frame(z);
+  while (!f.fits && z > 9) f = frame(--z);
+  var cx = clamp_(f.me.x, f.maxX - W / 2 + 10, f.minX + W / 2 - 10);
+  var cy = clamp_(f.me.y - 18, f.maxY - H / 2 + 10, f.minY + H / 2 - 10); // -18: centre the pin, not its tip
+  var ll = unpx_(cx, cy, z);
+  return { lat: ll.lat, lon: ll.lon, zoom: z };
 }
+// Web Mercator: lat/lon <-> world pixels at a zoom level (the same maths Google Maps uses)
+function px_(lat, lon, z) {
+  var s = 256 * Math.pow(2, z), sin = Math.sin(lat * Math.PI / 180);
+  return { x: (lon + 180) / 360 * s, y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * s };
+}
+function unpx_(x, y, z) {
+  var s = 256 * Math.pow(2, z), n = Math.PI - 2 * Math.PI * y / s;
+  return { lat: 180 / Math.PI * Math.atan(Math.sinh(n)), lon: x / s * 360 - 180 };
+}
+function clamp_(v, lo, hi) { return lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v)); }
 
 /** Everything the map shows, as plain data (also used by the preview script) */
 function mapSpec_(rep) {
