@@ -111,11 +111,6 @@
 .seg3 { grid-template-columns: repeat(3, 1fr); margin-bottom: 8px; }
 .seg3 button { font-size: 13px; line-height: 1.2; padding: 8px 4px; }
 .r-view-text { margin: 0 0 12px; font-size: 13.5px; color: var(--ink-2); }
-.r-finding {
-  margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; font-size: 14px; line-height: 1.45;
-  background: var(--surface); border-left: 4px solid #e8542a; color: var(--ink-2);
-}
-.r-finding strong { color: var(--ink); }
 .r-heat { image-rendering: auto; }
 @media (prefers-color-scheme: dark) { .r-heat { filter: saturate(1.15) brightness(1.1); } }
 
@@ -139,14 +134,4 @@
 .r-cell.other.recent::after { color: var(--c-other); }
 @keyframes r-pulse { from { transform: scale(.7); opacity: .9; } to { transform: scale(1.6); opacity: 0; } }
 
-.r-hot i {
-  position: absolute; inset: 0; border-radius: 50%;
-  border: 3px solid #fff; box-shadow: 0 0 0 2px #be0a32, 0 2px 10px rgba(0,0,0,.4);
-}
-.r-hot span {
-  position: absolute; left: 50%; top: 52px; transform: translateX(-50%); white-space: nowrap;
-  background: #be0a32; color: #fff; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
-  box-shadow: 0 2px 8px rgba(0,0,0,.3);
-}
 @media (prefers-reduced-motion: reduce) { .r-cell.recent::after { animation: none; } }
-.r-hot.minor i { border-width: 2px; box-shadow: 0 0 0 2px rgba(190, 10, 50, .7), 0 2px 8px rgba(0,0,0,.3); }

@@ -4,10 +4,10 @@
    Heat.rays(list)    – "Hvor kommer lugten fra": each report sends a narrow cone upwind, the way the
                         smell came from. The cone widens a little with distance, because the wind is
                         measured at Kastrup and turns near the ground. Where many cones overlap, the
-                        lines cross: that is the most likely source.
+                        heat builds up.
    Heat.density(list) – "Hvor lugter det mest": a soft blob around every report.
    Heat.image(grid)   – a small canvas (one pixel per square) to lay over the map.
-   Heat.hottest(grid) – the square with the most heat. */
+ */
 var Heat = (function () {
   "use strict";
   var O = { lat: 55.65, lon: 12.62 };
@@ -104,72 +104,6 @@ var Heat = (function () {
     return out;
   }
 
-  function hottest(g) {
-    var best = -1, at = 0;
-    for (var k = 0; k < g.length; k++) if (g[k] > best) { best = g[k]; at = k; }
-    var i = at % COLS, j = Math.floor(at / COLS), ll = toLL(cellX(i), cellY(j));
-    return { lat: ll.lat, lon: ll.lon, value: best };
-  }
-
-  // Up to n separate hot spots, each at least minKm from the others and at least minFrac of the hottest
-  function peaks(g, n, minKm, minFrac) {
-    var out = [], max = 0, k;
-    for (k = 0; k < g.length; k++) if (g[k] > max) max = g[k];
-    if (!max) return out;
-    var order = [];
-    for (k = 0; k < g.length; k++) if (g[k] >= max * minFrac) order.push(k);
-    order.sort(function (a, b) { return g[b] - g[a]; });
-    for (var q = 0; q < order.length && out.length < n; q++) {
-      var idx = order[q], ci = idx % COLS, cj = Math.floor(idx / COLS), x = cellX(ci), y = cellY(cj), near = false;
-      for (var p = 0; p < out.length; p++) if (Math.hypot(out[p].x - x, out[p].y - y) < minKm) { near = true; break; }
-      if (near) continue;
-      if (out.length && (!localMax(g, ci, cj, 6) || !separate(g, out, x, y, g[idx]))) continue;
-      var ll = toLL(x, y);
-      out.push({ x: x, y: y, lat: ll.lat, lon: ll.lon, value: g[idx], share: g[idx] / max });
-    }
-    return out;
-  }
-
-  // Do lines from different directions really meet at this point? (at least 3 lines, at least 20° apart)
-  function crosses(lat, lon, list) {
-    var p = toXY(lat, lon), dirs = [];
-    list.forEach(function (r) {
-      if (!usable(r)) return;
-      var o = toXY(r.lat, r.lon), dx = p[0] - o[0], dy = p[1] - o[1], d = Math.sqrt(dx * dx + dy * dy);
-      if (d < 0.2 || d > LEN) return;
-      var diff = ((Math.atan2(dx, dy) / RAD - r.wd) % 360 + 540) % 360 - 180;
-      if (Math.abs(diff) <= 15) dirs.push(r.wd);
-    });
-    if (dirs.length < 3) return false;
-    for (var i = 0; i < dirs.length; i++) for (var j = i + 1; j < dirs.length; j++) {
-      var dd = Math.abs(((dirs[i] - dirs[j]) % 360 + 540) % 360 - 180);
-      if (dd >= 20) return true;
-    }
-    return false;
-  }
-
-  function localMax(g, ci, cj, r) {
-    var v = g[cj * COLS + ci];
-    for (var b = -r; b <= r; b++) for (var a = -r; a <= r; a++) {
-      var i = ci + a, j = cj + b;
-      if (i >= 0 && j >= 0 && i < COLS && j < ROWS && g[j * COLS + i] > v) return false;
-    }
-    return true;
-  }
-  // A separate crossing has a clear dip between it and every stronger one (not just the edge of the same hill)
-  function separate(g, found, x, y, v) {
-    for (var p = 0; p < found.length; p++) {
-      var low = Infinity;
-      for (var t = 0.1; t < 0.95; t += 0.025) {
-        var sx = x + (found[p].x - x) * t, sy = y + (found[p].y - y) * t;
-        var i = clampI(col(sx), COLS), j = clampI(row(sy), ROWS);
-        low = Math.min(low, g[j * COLS + i]);
-      }
-      if (low > v * 0.6) return false;
-    }
-    return true;
-  }
-
   // Pale yellow → orange → red → deep crimson
   var STOPS = [[0, 255, 236, 150], [0.35, 253, 174, 60], [0.62, 240, 70, 35], [0.85, 190, 10, 50], [1, 120, 0, 70]];
   function ramp(v) {
@@ -180,7 +114,7 @@ var Heat = (function () {
     return STOPS[STOPS.length - 1].slice(1);
   }
 
-  // power > 1 makes the strongest spots (the crossings) stand out more from single lines
+  // power > 1 lets the places many lines pass through stand out more than single lines
   function image(g, power) {
     var max = 0;
     for (var k = 0; k < g.length; k++) if (g[k] > max) max = g[k];
@@ -200,5 +134,5 @@ var Heat = (function () {
 
   function bounds() { var a = toLL(X0, Y0), b = toLL(X1, Y1); return [[a.lat, a.lon], [b.lat, b.lon]]; }
 
-  return { rays: rays, density: density, image: image, hottest: hottest, peaks: peaks, crosses: crosses, bounds: bounds, usable: usable, ramp: ramp, LEN: LEN };
+  return { rays: rays, density: density, image: image, bounds: bounds, usable: usable, ramp: ramp, LEN: LEN };
 })();
