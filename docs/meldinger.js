@@ -44,10 +44,19 @@
       icon: L.divIcon({ className: "r-src-label", html: '<span><i class="dot ' + s[0] + '"></i>' + s[2] + "</span>", iconSize: null }),
     }).addTo(map);
   });
-  var layer = L.layerGroup().addTo(map);
+  var lineLayer = L.layerGroup().addTo(map);   // thin wind lines (source view)
+  var heatLayer = null;                         // the heatmap image
+  var layer = L.layerGroup().addTo(map);        // report dots
+  var hotLayer = L.layerGroup().addTo(map);     // "the lines cross here" ring
 
   // ---------- state ----------
   var all = [], days = 30, show = { prov: true, cph: true, other: true }, firstFit = true;
+  var view = "source"; // "source" = where the wind lines cross, "hot" = where most people smell it, "dots" = every report
+  var VIEW_TEXT = {
+    source: "Hver melding tegner en linje mod vinden – den vej, lugten kom fra. Hvor mange linjer krydser, ligger kilden sandsynligvis.",
+    hot: "Hvor der er meldt lugt mest. Jo rødere, jo flere meldinger tæt på hinanden.",
+    dots: "Én prik pr. felt på ca. 200 × 200 m. Tallet er antallet af meldinger. Tryk på en prik for at se dem.",
+  };
 
   function filtered() {
     var since = Date.now() - days * 86400000;
@@ -60,9 +69,80 @@
     drawStats(list);
   }
 
+  // ---------- heatmap + wind lines ----------
+  var KX = 111.32 * Math.cos(55.65 * Math.PI / 180), KY = 110.57;
+  function upwind(r, km) {
+    var t = r.wd * Math.PI / 180;
+    return [r.lat + Math.cos(t) * km / KY, r.lon + Math.sin(t) * km / KX];
+  }
+  function drawHeat(list) {
+    if (heatLayer) { map.removeLayer(heatLayer); heatLayer = null; }
+    lineLayer.clearLayers(); hotLayer.clearLayers();
+    if (view === "dots" || !window.Heat) { finding(null); return; }
+    var res = view === "source" ? Heat.rays(list) : Heat.density(list);
+    if (res.used) {
+      // power > 1 for the lines: single lines fade, the crossings stand out
+      var canvas = Heat.image(res.grid, view === "source" ? 1.25 : 1);
+      heatLayer = L.imageOverlay(canvas.toDataURL("image/png"), Heat.bounds(), { opacity: 0.85, interactive: false, className: "r-heat" }).addTo(map);
+    }
+    if (view !== "source") { finding(null); return; }
+    var windy = list.filter(Heat.usable);
+    // With not too many reports, also show the lines themselves, faintly
+    var css = getComputedStyle(document.body), colour = {};
+    ["prov", "cph", "other"].forEach(function (c) { colour[c] = css.getPropertyValue("--c-" + c).trim() || "#888"; });
+    if (windy.length <= 250) windy.forEach(function (r) {
+      L.polyline([[r.lat, r.lon], upwind(r, 6)], {
+        color: colour[r.cat],
+        weight: 1.5, opacity: 0.35, interactive: false, className: "r-ray",
+      }).addTo(lineLayer);
+    });
+    finding(res, windy);
+  }
+
+  // What the lines say, in words, plus a ring on the map where they cross most
+  function finding(res, windy) {
+    var box = $("rFinding");
+    if (!res) { box.hidden = true; return; }
+    box.hidden = false;
+    if (windy.length < 3) {
+      box.innerHTML = "Der skal mindst 3 meldinger med vind i perioden, før linjerne kan pege på en kilde.";
+      return;
+    }
+    // Lines only cross if the wind came from different directions
+    var sx = 0, sy = 0;
+    windy.forEach(function (r) { sx += Math.sin(r.wd * Math.PI / 180); sy += Math.cos(r.wd * Math.PI / 180); });
+    var R = Math.sqrt(sx * sx + sy * sy) / windy.length, mean = (Math.atan2(sx, sy) * 180 / Math.PI + 360) % 360;
+    if (R > 0.95) {
+      box.innerHTML = "<strong>Vinden kom fra omtrent samme retning (fra " + dir8(mean) + ") i alle " + windy.length +
+        " meldinger.</strong> Så løber linjerne næsten parallelt og kan ikke krydse. Kortet viser retningen, men ikke hvor langt væk kilden er. Det bliver tydeligere, når der kommer meldinger med vind fra flere retninger.";
+      return;
+    }
+    // The strongest crossing, plus up to two weaker ones that are clearly somewhere else
+    var spots = Heat.peaks(res.grid, 3, 2.5, 0.2).filter(function (h, i) { return i === 0 || Heat.crosses(h.lat, h.lon, windy); });
+    function place(h) {
+      var pr = Plume.relate("prov", h.lat, h.lon, null).km, cp = Plume.relate("cph", h.lat, h.lon, null).km;
+      return pr < 0.7 ? "ved Prøvestenen" : cp < 0.7 ? "ved Lufthavnen" :
+        "et andet sted – ca. " + (Math.min(pr, cp)).toFixed(1).replace(".", ",") + " km fra " + (pr < cp ? "Prøvestenen" : "Lufthavnen");
+    }
+    var text = "<strong>Linjerne krydser mest " + esc(place(spots[0])) + ".</strong>";
+    var others = spots.slice(1).map(place).filter(function (p, i, a) { return a.indexOf(p) === i && p !== place(spots[0]); });
+    if (others.length) text += " Der er også et mindre krydspunkt " + esc(others.join(" og ")) + ".";
+    box.innerHTML = text + " Det bygger på " + windy.length +
+      " meldinger med vind. Vinden måles i Københavns Lufthavn og kan dreje lidt nede ved jorden, så se det som et fingerpeg – ikke et bevis.";
+    spots.forEach(function (h, i) {
+      L.marker([h.lat, h.lon], {
+        interactive: false, keyboard: false, zIndexOffset: 1000 - i,
+        icon: L.divIcon({ className: "r-hot" + (i ? " minor" : ""), iconSize: i ? [32, 32] : [46, 46],
+          html: "<i></i>" + (i ? "" : "<span>Linjerne krydser her</span>") }),
+      }).addTo(hotLayer);
+    });
+  }
+
   // One marker per grid square; size grows with the number of reports, colour = most common source
   function drawMap(list) {
+    drawHeat(list);
     layer.clearLayers();
+    var small = view !== "dots";
     var cells = {};
     list.forEach(function (r) {
       var k = r.lat + "," + r.lon;
@@ -73,12 +153,14 @@
       var cell = cells[k], n = cell.items.length, count = { prov: 0, cph: 0, other: 0 };
       cell.items.forEach(function (r) { count[r.cat]++; });
       var main = ["prov", "cph", "other"].sort(function (a, b) { return count[b] - count[a]; })[0];
-      var size = Math.round(18 + Math.min(26, 7 * Math.sqrt(n - 1)));
+      var size = small ? 10 : Math.round(18 + Math.min(26, 7 * Math.sqrt(n - 1)));
+      var newest = Math.max.apply(null, cell.items.map(function (r) { return r.time; }));
+      var recent = Date.now() - newest < 3 * 3600000; // last 3 hours: a soft pulse
       var m = L.marker([cell.lat, cell.lon], {
         title: n + (n === 1 ? " melding" : " meldinger"),
         icon: L.divIcon({
-          className: "r-cell " + main, iconSize: [size, size],
-          html: n > 1 ? "<span>" + n + "</span>" : "",
+          className: "r-cell " + main + (small ? " small" : "") + (recent ? " recent" : ""), iconSize: [size, size],
+          html: n > 1 && !small ? "<span>" + n + "</span>" : "",
         }),
         riseOnHover: true,
       });
@@ -182,6 +264,18 @@
   }
 
   // ---------- controls ----------
+  function setView(v) {
+    view = v;
+    Array.prototype.forEach.call(document.querySelectorAll("#view button"), function (x) { x.setAttribute("aria-pressed", String(x.getAttribute("data-view") === v)); });
+    $("viewText").textContent = VIEW_TEXT[v];
+    $("keyDots").hidden = v !== "dots";
+    $("keyHeat").hidden = v === "dots";
+    $("keyHeatLabel").textContent = v === "source" ? "Linjer, der krydser" : "Meldinger tæt på hinanden";
+    render();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("#view button"), function (b) {
+    b.addEventListener("click", function () { setView(b.getAttribute("data-view")); });
+  });
   Array.prototype.forEach.call(document.querySelectorAll("#period button"), function (b) {
     b.addEventListener("click", function () {
       days = Number(b.getAttribute("data-days"));
@@ -222,9 +316,9 @@
           var age = (Date.now() - newest) / 86400000, pick = age < 1 ? 30 : age < 30 ? 30 : 365;
           if (pick !== days) document.querySelector('#period [data-days="' + pick + '"]').click();
         }
-        render();
+        setView(view);
       })
-      .catch(function (e) { status("Kunne ikke hente meldingerne (" + e.message + "). Prøv igen om lidt.", true); });
+      .catch(function (e) { if (window.console) console.error(e); status("Kunne ikke hente meldingerne (" + e.message + "). Prøv igen om lidt.", true); });
   }
   load();
 })();

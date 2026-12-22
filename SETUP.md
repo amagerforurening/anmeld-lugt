@@ -142,6 +142,10 @@ The `[Prøvestenen]`, `[Prøvestenen?]`, `[Lufthavnen]` and `[Lufthavnen?]` tags
 
 The front page has a map button at the top (and a link after sending) to `meldinger.html`, a public map of all reports with filters for the period and the source, a chart over time and the most common smells.
 
+- **Three views:**
+  - **Hvor kommer den fra** (the default): every report with wind draws a line upwind, the way the smell came, as a narrow cone (±7°, ±12° in light wind, 12 km long, fading with distance). Where many lines cross, the heat is strongest, and the page names the spot ("Linjerne krydser mest ved Prøvestenen"). A second, weaker crossing is named too, but only if there's a clear dip between the two and lines from different directions really meet there. If all reports had wind from about the same direction, the page says the lines run parallel and can't show where the source is. Calm reports (under 1 m/s) are left out. The maths is in `docs/heat.js`.
+  - **Hvor lugter det:** a plain heatmap of where reports were made.
+  - **Alle meldinger:** one dot per ~200 m square with the count; tap for details. Reports from the last 3 hours pulse.
 - **Where the data comes from:** the page asks the same Apps Script address for `?reports=1`. The script reads the sheet and returns only the time, the smell types, strength, wind, the verdict and the position **rounded to a ~200 m square**.
 - **What never leaves the server:** names, e-mail, phone, the free text, the street address, the device id, the browser and suspicious (quarantined) reports. The feed is built from a fixed list of allowed fields, and every value is checked for the expected shape (a time, a number, one of the known smell types), so even if a column is added or mixed up later, contact details cannot reach the page, a browser's network log or the cache.
 - **Turn it off:** set `PUBLIC_MAP: false` in `CONFIG` (the page then says the map is off). `PUBLIC_MAP_DAYS` sets how far back it goes (default 365).
