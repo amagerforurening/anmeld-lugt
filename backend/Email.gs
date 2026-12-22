@@ -260,6 +260,7 @@ function buildEmailHtml_(rep) {
     row_('Styrke', intensityHtml) +
     row_('Hvornår', 'Startede ' + dt(rep.start) + '<br>' + (live ? '<span style="color:' + MAIL.live + ';font-weight:700;">Stadig til stede ved meldingen</span>' : 'Forsvandt ' + t(rep.end) + ' (varede ' + durDa_(rep.end - rep.start) + ')')) +
     row_('Hvor', where) +
+    (rep.kommune ? row_('Kommune', esc_(rep.kommune)) : '') +
     row_('Vind', windHtml) +
     row_('Afstand', dist) +
     '</table></td></tr>' +

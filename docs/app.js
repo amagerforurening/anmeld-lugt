@@ -350,6 +350,11 @@
     renderVerdict();
     clearStatus();
     refreshSoon();
+    // Say exactly who gets the contact details
+    var k = Kommune.at(lat, lon);
+    $("contactKommune").textContent = k.key === "kbh" ? k.handler :
+      "Tårnby Kommune" + (k.key === "dragoer" ? ", som behandler miljøsager for Dragør" : "") +
+      " (og til Københavns Kommune, hvis lugten ser ud til at komme fra Prøvestenen)" + (k.key === "dragoer" ? "," : "");
   }
 
   map.on("click", function (e) { setPos(e.latlng.lat, e.latlng.lng, null, "kort"); });
@@ -886,7 +891,7 @@
       .then(function (j) {
         if (!j.ok) throw new Error(j.error || "Ukendt fejl");
         saveContact();
-        showDone(j.provestenen, j.lufthavnen, j.receipt);
+        showDone(j.provestenen, j.lufthavnen, j.receipt, Kommune.at(payload.lat, payload.lon));
       })
       .catch(function (err) {
         complain("Kunne ikke sende: " + err.message + ". Tjek forbindelsen og prøv igen.");
@@ -897,7 +902,15 @@
   function isStandalone() {
     return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
   }
-  function showDone(prov, cph, receipt) {
+  var CALL_TEXT = {
+    kbh: "Ring til Københavns Kommune. Kommer klagen mens lugten er der, kan de ofte sende en tilsynsførende ud med det samme.",
+    taarnby: "Ring til Tårnby Kommune i åbningstiden, mens lugten er der.",
+    dragoer: "Ring til Miljøtelefonen hos Tårnby Kommune, som behandler miljøsager for Dragør. Den er åben mandag–fredag kl. 9–11. Ved akut forurening uden for åbningstiden: Hovedstadens Beredskab på 26 88 29 80.",
+  };
+  function showDone(prov, cph, receipt, kommune) {
+    $("callText").textContent = CALL_TEXT[kommune.key];
+    $("callBtn").href = "tel:+45" + kommune.tel.replace(/ /g, "");
+    $("callNumber").textContent = "Ring " + kommune.tel;
     $("formView").hidden = true;
     $("doneView").hidden = false;
     $("doneText").textContent =
@@ -950,7 +963,7 @@
     $("privContact").href = "mailto:" + CFG.CONTACT_EMAIL;
     $("privContact").textContent = CFG.CONTACT_EMAIL;
   }
-  if (CFG.FORWARDS_TO_KOMMUNE) $("privKommune").textContent = " og til Københavns Kommunes miljøtilsyn";
+  if (CFG.FORWARDS_TO_KOMMUNE) $("privKommune").textContent = " og til miljøtilsynet i den kommune, du melder fra";
 
   // ================= install =================
   // Chrome, Edge and Samsung Internet (Android + desktop) let a page show the real

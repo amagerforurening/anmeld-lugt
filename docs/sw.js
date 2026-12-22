@@ -11,7 +11,8 @@ self.addEventListener("fetch", function (e) {
         '<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
         '<body style="font-family:sans-serif;padding:24px"><h1>Ingen forbindelse</h1>' +
         '<p>Du skal være online for at sende en melding. Prøv igen, når du har net.</p>' +
-        '<p>Du kan også ringe til Københavns Kommune på <a href="tel:+4533663366">33 66 33 66</a>.</p></body>',
+        '<p>Du kan også ringe til Københavns Kommune på <a href="tel:+4533663366">33 66 33 66</a>. ' +
+        'I Tårnby og Dragør: Tårnby Kommune på <a href="tel:+4532471111">32 47 11 11</a>.</p></body>',
         { headers: { "Content-Type": "text/html; charset=utf-8" } }
       );
     })

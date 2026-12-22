@@ -5,7 +5,8 @@
  * Emails are sent FROM the Google account that owns this script,
  * so set this up while logged in to the new account you made for the app.
  *
- * Needs the files Plume.gs (same geometry as the app's docs/plume.js) and Email.gs (the HTML mail) next to it.
+ * Needs these files next to it: Plume.gs and Kommune.gs (same as the app's docs/plume.js and
+ * docs/kommune.js) and Email.gs (the HTML mail).
  *
  * Free quota on a normal Gmail account: 100 email recipients per day.
  * Each report uses one recipient per address it is sent to.
@@ -13,11 +14,15 @@
 
 var CONFIG = {
   // Where reports are emailed. Leave '' to send to the account that owns the script.
-  OWNER_EMAIL: '',
+  OWNER_EMAIL: 'amagerforurening@gmail.com',
 
-  // Also send every report to Københavns Kommune's environmental inspection?
-  // Put 'virkmiljoe@kk.dk' here to turn it on. Ask the municipality first if they want it.
-  KOMMUNE_EMAIL: '',
+  // Each report also goes to the municipality the position is in. '' = don't send to that one.
+  // Dragør's environmental cases are handled by Tårnby, so both use Tårnby's address.
+  // Reports from Tårnby and Dragør that point to Prøvestenen also go to København, where Prøvestenen is.
+  // Not if the airport is just as likely: down there it is then almost certainly the airport.
+  KOMMUNE_EMAIL: 'virkmiljoe@tmf.kk.dk',     // København, and everywhere outside Tårnby and Dragør
+  TAARNBY_EMAIL: 'miljo@taarnby.dk',
+  DRAGOER_EMAIL: 'miljo@taarnby.dk',
 
   // Name of the tab in the sheet that collects reports
   SHEET_NAME: 'Rapporter',
@@ -28,7 +33,7 @@ var CONFIG = {
   // ---- Abuse protection (see "Abuse protection" in SETUP.md) ----
   MAX_REPORTS_PER_10_MIN: 30,     // all reports together; above this the app says "try again shortly"
   MAX_REPORTS_PER_DEVICE_HOUR: 6, // from one phone; more than this is marked suspicious
-  MAX_KOMMUNE_PER_DAY: 30,        // mails to the municipality per day; after that only you get them
+  MAX_KOMMUNE_PER_DAY: 30,        // mails per day to each municipality; after that only you get them
   MAX_COPIES_PER_DAY: 20,         // copies to citizens per day, all addresses together
   MAX_COPIES_PER_EMAIL_6H: 5,     // copies to the same citizen address
 
@@ -231,9 +236,20 @@ function handleReport_(d, trusted) {
       check = trusted ? { suspicious: false, reasons: ['test fra editoren'], device: '' } : checkReport_(d, lat, lon, desc);
       var suspicious = check.suspicious;
       // Who gets the mail? Decided now, so the sheet can say it.
-      var toKommune = !suspicious && !!CONFIG.KOMMUNE_EMAIL && dailyTake_('kommune', CONFIG.MAX_KOMMUNE_PER_DAY);
-      var kommuneCapped = !suspicious && !!CONFIG.KOMMUNE_EMAIL && !toKommune;
-      var sentTo = suspicious ? 'Ingen (mistænkelig – ikke sendt)' : toKommune ? 'Kommunen + ejer' : kommuneCapped ? 'Kun ejer (dagsgrænse for kommunen nået)' : 'Ejer';
+      // A test from the editor never goes to a municipality.
+      var kommune = kommuneAt_(lat, lon);
+      var wanted = [kommune];
+      var RANK = { yes: 2, maybe: 1 };
+      if (kommune.key !== 'kbh' && (RANK[prov.level] || 0) > (RANK[cph.level] || 0)) {
+        wanted.push({ key: 'kbh', handler: 'Københavns Kommune', email: CONFIG.KOMMUNE_EMAIL });
+      }
+      if (suspicious || trusted) wanted = [];
+      wanted = wanted.filter(function (k) { return !!k.email; });
+      var kommuner = wanted.filter(function (k) { return dailyTake_('kommune_' + k.key, CONFIG.MAX_KOMMUNE_PER_DAY); });
+      var capped = wanted.filter(function (k) { return kommuner.indexOf(k) < 0; }).map(function (k) { return k.handler; });
+      var sentTo = suspicious ? 'Ingen (mistænkelig – ikke sendt)' :
+        (kommuner.length ? kommuner.map(function (k) { return k.handler; }).join(' + ') + ' + ejer' : capped.length ? 'Kun ejer' : 'Ejer') +
+        (capped.length ? ' (dagsgrænse nået for ' + capped.join(' og ') + ')' : '');
       var sh = sheet_();
       sh.appendRow([
         now, start, end || '(stadig)', lv(prov), round_(prov.km, 2), lv(cph), round_(cph.km, 2),
@@ -263,7 +279,8 @@ function handleReport_(d, trusted) {
 
     var tag = (prov.level === 'yes' ? '[Prøvestenen] ' : prov.level === 'maybe' ? '[Prøvestenen?] ' : '') +
               (cph.level === 'yes' ? '[Lufthavnen] ' : cph.level === 'maybe' ? '[Lufthavnen?] ' : '');
-    if (kommuneCapped) tag = '[Ikke sendt til kommunen – dagsgrænse nået] ' + tag;
+    // Only when no municipality gets it: the subject is the same for everyone on the mail
+    if (capped.length && !kommuner.length) tag = '[Ikke sendt til kommunen – dagsgrænse nået] ' + tag;
     var subject = tag + (end ? 'Lugtmelding ' : 'Lugt NU ') + Utilities.formatDate(start, tz, 'dd-MM HH.mm') + ' – ' +
       (smells.filter(function (x) { return x !== 'Andet'; })[0] || truncate_(mailDesc, 40)) + (address ? ' – ' + address.split(',')[0] : '');
 
@@ -290,6 +307,7 @@ function handleReport_(d, trusted) {
     lines.push('');
     lines.push('Position: ' + lat.toFixed(5) + ', ' + lon.toFixed(5) + ' – ' +
       (source === 'GPS' ? 'GPS, præcision ca. ' + (num_(d.accuracy) || '?') + ' m' : 'valgt af borgeren på kortet'));
+    lines.push('Kommune: ' + kommune.name);
     lines.push('Kort: ' + mapLink);
     lines.push('Prøvestenen ligger mod ' + compass_(prov.bearing) + ', Lufthavnen mod ' + compass_(cph.bearing) + ' set fra borgeren.');
     lines.push('');
@@ -311,11 +329,11 @@ function handleReport_(d, trusted) {
     var body = lines.join('\n');
 
     var to = [CONFIG.OWNER_EMAIL || Session.getEffectiveUser().getEmail()];
-    if (toKommune) to.push(CONFIG.KOMMUNE_EMAIL);
+    kommuner.forEach(function (k) { if (to.indexOf(k.email) < 0) to.push(k.email); });
 
     var report = {
       id: reportId, received: now, start: start, end: end, pastStart: pastStart, tz: tz,
-      lat: lat, lon: lon, accuracy: num_(d.accuracy), source: source, address: address, mapLink: mapLink,
+      lat: lat, lon: lon, accuracy: num_(d.accuracy), source: source, address: address, kommune: kommune.name, mapLink: mapLink,
       smells: smells, desc: mailDesc, intensity: intensity, prov: prov, cph: cph, wind: wind,
       name: mailName, email: r.email, phone: r.phone,
     };
@@ -453,6 +471,15 @@ function stripLinks_(s) {
 
 // ---------- helpers ----------
 
+/** The municipality at a position, with the address its reports go to */
+function kommuneAt_(lat, lon) {
+  // Kommune.gs missing from the project: behave as before rather than lose the report
+  if (typeof Kommune === 'undefined') return { key: 'kbh', name: 'Københavns Kommune', handler: 'Københavns Kommune', email: CONFIG.KOMMUNE_EMAIL };
+  var k = Kommune.at(lat, lon);
+  var email = { kbh: CONFIG.KOMMUNE_EMAIL, taarnby: CONFIG.TAARNBY_EMAIL, dragoer: CONFIG.DRAGOER_EMAIL }[k.key];
+  return { key: k.key, name: k.name, handler: k.handler, email: email };
+}
+
 function fetchWind_(at) {
   try {
     var base = 'https://opendataapi.dmi.dk/v2/metObs/collections/observation/items?stationId=06180&parameterId=';
@@ -532,7 +559,8 @@ function testSetup() {
       description: 'TEST – ignorer', intensity: 3, clientTime: new Date().toISOString(),
     }) },
   };
-  // Run as trusted: an editor test has no token, so the spam checks would hold it back
+  // Run as trusted: an editor test has no token, so the spam checks would hold it back.
+  // Trusted reports are only mailed to the owner, never to a municipality.
   var out = JSON.stringify(handleReport_(JSON.parse(fake.postData.contents), true));
   console.log(out);
   console.log('Token-test: ' + (checkToken_(makeToken_()) >= 0 ? 'OK' : 'FEJL'));

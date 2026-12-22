@@ -25,8 +25,9 @@ Do all of this while logged in to the **new** account.
 2. Menu **Extensions → Apps Script**.
 3. Delete what's in the editor, then paste in the whole of `backend/Code.gs`. Save (Ctrl+S).
    Then click **+ → Script** next to "Files", name it `Plume`, and paste in the whole of `backend/Plume.gs`. Save again. This file holds the outlines of Prøvestenen and the airport and the wind-plume maths; it is identical to `docs/plume.js` in the app.
+   Do the same with `backend/Kommune.gs`, named `Kommune`. It holds the municipal borders and is identical to `docs/kommune.js`.
    Add one more script file the same way, name it `Email`, and paste in `backend/Email.gs`. It builds the HTML mail. The map in the mail and the street address come from Google's built-in Maps service in Apps Script, which needs no API key. When you run `testSetup` below, Google asks for one extra permission for it.
-4. Optional: in `CONFIG` at the top, fill in `OWNER_EMAIL` and/or `KOMMUNE_EMAIL` (see section 5).
+4. Optional: in `CONFIG` at the top, fill in `OWNER_EMAIL`, and check the municipalities' addresses (see section 5).
 5. Select the function `testSetup` in the dropdown at the top and click **Run**.
    - Google asks for permission. Click **Review permissions**, pick the new account, then **Advanced → Go to (project name) (unsafe)** → **Allow**. The "unsafe" warning is normal for a script you wrote yourself.
    - You should get a test email, and a "Rapporter" tab with one row appears in the sheet. Delete the test row afterwards.
@@ -45,7 +46,7 @@ Open `docs/config.js` and fill in:
 ```js
 ENDPOINT: "https://script.google.com/macros/s/XXXXXXXX/exec",
 CONTACT_EMAIL: "anmeldlugt.amager@gmail.com",
-FORWARDS_TO_KOMMUNE: false,   // true only if you set KOMMUNE_EMAIL in Code.gs
+FORWARDS_TO_KOMMUNE: false,   // true only if the municipality addresses are set in Code.gs
 ```
 
 ## 4. Publish on GitHub Pages (free)
@@ -63,22 +64,32 @@ To update the app later, open the file on GitHub, click ✏️, edit, and commit
 
 Share the address as a link or a QR code (e.g. made with the QR feature in Chrome's share menu).
 
-## 5. Sending reports to Københavns Kommune (optional)
+## 5. Sending reports to the municipality
 
-The municipality says it can often send an inspector within about 20 minutes if a complaint arrives while the smell is still there. To forward every report automatically:
+Every report goes to the municipality its position is in (GPS or the dot on the map):
 
-- In `Code.gs`, set `KOMMUNE_EMAIL: 'virkmiljoe@kk.dk'`, then redeploy as a new version (see the note in step 2).
+| Position | Setting in `Code.gs` | Address |
+|---|---|---|
+| Tårnby | `TAARNBY_EMAIL` | `miljo@taarnby.dk` |
+| Dragør | `DRAGOER_EMAIL` | `miljo@taarnby.dk` (Tårnby handles environmental cases for Dragør) |
+| Everywhere else | `KOMMUNE_EMAIL` | `virkmiljoe@kk.dk` (København) |
+
+Reports from Tårnby and Dragør where the wind points to Prøvestenen also go to København, because Prøvestenen is there. If the airport is just as likely (both "yes" or both "maybe") or more likely, they don't: that far south it is then almost certainly the airport. They use 3 recipients of the daily quota.
+
+Set an address to `''` to stop forwarding to that municipality, then redeploy as a new version (see the note in step 2). `testSetup` only mails the owner, never a municipality. København says it can often send an inspector within about 20 minutes if a complaint arrives while the smell is still there.
+
+- To change the borders, edit `backend/Kommune.gs` and `docs/kommune.js` together; they must be identical.
 - In `config.js`, set `FORWARDS_TO_KOMMUNE: true`. This updates the privacy text the users see.
 
 It's a good idea to email them first and ask whether they want automatic reports.
 
-**Contact details go to the municipality.** The form asks "Vil du have svar fra kommunen?" and promises that name, email and phone are passed on to Københavns Kommune with the report. All three are optional, and an empty form means an anonymous report. If you don't turn on automatic forwarding, forward the reports with contact details yourself, or change that text in `index.html`. If someone fills in their email, it's set as **Reply-To**, so the municipality can just press "Svar". The mail also has a "Svar borgeren" button (and "Ring op" if there's a phone number).
+**Contact details go to the municipality.** The form asks "Vil du have svar fra kommunen?" and promises that name, email and phone are passed on to the municipality with the report. All three are optional, and an empty form means an anonymous report. If you don't turn on automatic forwarding, forward the reports with contact details yourself, or change that text in `index.html`. If someone fills in their email, it's set as **Reply-To**, so the municipality can just press "Svar". The mail also has a "Svar borgeren" button (and "Ring op" if there's a phone number).
 
 **Copy to the citizen:** once a valid email is typed, the switch "Send mig en kopi af mailen til kommunen" appears (on by default). The citizen then gets the same mail as Bcc, so the municipality doesn't see it went to them. Each copy counts as one more recipient against the 100 per day. To stop anyone using the form to flood someone else's inbox, one address gets at most 5 copies per 6 hours (`MAX_COPIES_PER_EMAIL_6H` in `Code.gs`); the report is still sent to the municipality after that.
 
 **Remembered on the device:** with "Husk på denne enhed" switched on (the default), the app saves name, email and phone in the phone's own storage after a report is sent, so they're filled in next time. Nothing about it is stored on a server. "Glem mine oplysninger" deletes them.
 
-**Quota:** a free Gmail account can send to 100 recipients per day through Apps Script. Each report uses 1 recipient, or 2 if it also goes to the municipality, so that's 100 or 50 reports per day. If the quota runs out, reports are still saved in the sheet; only the email is skipped.
+**Quota:** a free Gmail account can send to 100 recipients per day through Apps Script. Each report uses 1 recipient, or 2 if it also goes to the municipality (3 if it goes to both Tårnby and København), so that's 100 or 50 reports per day. If the quota runs out, reports are still saved in the sheet; only the email is skipped.
 
 ---
 
@@ -178,7 +189,7 @@ How it works: when the page opens, it fetches a signed timestamp from the script
 Apps Script never gives the script the sender's IP address, so the limits are per device and per area instead. A determined attacker can get around these checks with a real browser and new device IDs. The checks are meant to stop cheap scripts and keep the municipality's inbox clean, not to stop a determined attacker.
 
 **Daily limits:**
-- `MAX_KOMMUNE_PER_DAY` (30): after that, reports only go to you, with "[Ikke sendt til kommunen – dagsgrænse nået]" in the subject. That protects your credibility with the municipality if something gets through.
+- `MAX_KOMMUNE_PER_DAY` (30 for each municipality): after that, reports only go to you, with "[Ikke sendt til kommunen – dagsgrænse nået]" in the subject. That protects your credibility with the municipality if something gets through.
 - `MAX_COPIES_PER_DAY` (20) and `MAX_COPIES_PER_EMAIL_6H` (5): limit copies to citizens, so nobody can use your Gmail account to send mail to strangers.
 
 **Content:**

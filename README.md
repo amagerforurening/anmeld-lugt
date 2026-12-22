@@ -2,7 +2,7 @@
 
 # Anmeld lugt
 
-A free web app for people on Amager (Copenhagen) to report bad smells, and to see straight away whether the wind came from **Prøvestenen**, the oil and fuel harbour, or from **Copenhagen Airport**. Each report is saved in a Google Sheet and emailed to Københavns Kommune as a clear, visual report, so an inspector can react while the smell is still there.
+A free web app for people on Amager (Copenhagen) to report bad smells, and to see straight away whether the wind came from **Prøvestenen**, the oil and fuel harbour, or from **Copenhagen Airport**. Each report is saved in a Google Sheet and emailed to the local municipality (København, or Tårnby for reports from Tårnby and Dragør) as a clear, visual report, so an inspector can react while the smell is still there.
 
 The app is in Danish. It is a citizen initiative and is not run by Københavns Kommune.
 
@@ -61,11 +61,12 @@ Phone (PWA on GitHub Pages)  ──POST──▶  Google Apps Script  ──▶ 
 
 | Path | What it is |
 |---|---|
-| `docs/` | The app, served by GitHub Pages: `index.html`, `app.js`, `style.css`, `plume.js`, `qr.js` (a small built-in QR code generator), `meldinger.html/.js/.css` (the map of all reports) and `heat.js` (its heatmaps, including one of the reports' wind lines), the service worker, the manifest and the icons |
+| `docs/` | The app, served by GitHub Pages: `index.html`, `app.js`, `style.css`, `plume.js`, `kommune.js` (which municipality a position is in), `qr.js` (a small built-in QR code generator), `meldinger.html/.js/.css` (the map of all reports) and `heat.js` (its heatmaps, including one of the reports' wind lines), the service worker, the manifest and the icons |
 | `docs/config.js` | Settings: the Apps Script address, the contact email, and whether reports are forwarded to the municipality |
 | `backend/Code.gs` | Apps Script: receives reports, checks them, saves them in the sheet and sends the email |
 | `backend/Email.gs` | Apps Script: the HTML email and its map |
 | `backend/Plume.gs` | The outlines and plume geometry; a copy of `docs/plume.js` |
+| `backend/Kommune.gs` | The borders of Tårnby and Dragør; a copy of `docs/kommune.js` |
 | `preview/` | Example emails you can open in a browser |
 | `screenshots/` | The images in this README |
 | `SETUP.md` | The step-by-step setup guide |
