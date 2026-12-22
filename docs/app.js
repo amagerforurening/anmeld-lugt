@@ -751,16 +751,16 @@
   }
   function missing() {
     var out = [], smells = chosenSmells(), desc = $("description").value.trim();
-    if (!state.pos) out.push({ label: "Din position", el: $("verdict"), msg: "Vis os hvor du er – brug knappen eller tryk på kortet." });
-    if (!smells.length && !desc) out.push({ label: "Hvad det lugter af", el: $("smellBlock"), msg: "Vælg hvad det lugter af, eller beskriv det." });
-    else if (smells.length === 1 && smells[0] === "Andet" && !desc) out.push({ label: "Beskriv lugten", el: $("description"), msg: "Skriv kort hvad det lugter af.", focus: true });
+    if (!state.pos) out.push({ label: "din position", el: $("verdict"), msg: "Vis os hvor du er – brug knappen eller tryk på kortet." });
+    if (!smells.length && !desc) out.push({ label: "hvad det lugter af", el: $("smellBlock"), msg: "Vælg hvad det lugter af, eller beskriv det." });
+    else if (smells.length === 1 && smells[0] === "Andet" && !desc) out.push({ label: "en beskrivelse af lugten", el: $("description"), msg: "Skriv kort hvad det lugter af.", focus: true });
     var tErr = timeProblem();
-    if (tErr) out.push({ label: "Tidspunkt", el: $("timeBlock"), msg: tErr });
+    if (tErr) out.push({ label: "et gyldigt tidspunkt", el: $("timeBlock"), msg: tErr });
     return out;
   }
   function goTo(m, quiet) {
     if (quiet) {
-      // A chip was tapped: it already says what's missing, so just take the user there
+      // The button already says what's missing, so just take the user there
       sheetCtl.reveal();
       if (m.focus) { m.el.focus(); return; }
       m.el.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
@@ -770,20 +770,21 @@
     complain(m.msg, m.focus ? null : m.el);
     if (m.focus) { sheetCtl.reveal(); m.el.focus(); }
   }
+  function setButton(main, sub) {
+    var btn = $("submit");
+    btn.querySelector(".btn-main").textContent = main;
+    btn.querySelector(".btn-sub").textContent = sub || "";
+  }
   function refreshReady() {
     var btn = $("submit");
     if (btn.disabled) return; // sending
-    var list = missing(), box = $("todoList");
+    var list = missing();
     btn.classList.toggle("waiting", list.length > 0);
     btn.setAttribute("aria-disabled", list.length ? "true" : "false");
-    $("todo").hidden = !list.length;
-    box.innerHTML = "";
-    list.forEach(function (m) {
-      var b = document.createElement("button");
-      b.type = "button"; b.className = "todo-chip"; b.textContent = m.label;
-      b.addEventListener("click", function () { goTo(m, true); });
-      box.appendChild(b);
-    });
+    // What's missing is written inside the grey button: "Mangler din position og hvad det lugter af"
+    var names = list.map(function (m) { return m.label; });
+    var sub = !names.length ? "" : "Mangler " + (names.length === 1 ? names[0] : names.slice(0, -1).join(", ") + " og " + names[names.length - 1]);
+    setButton("Send melding", sub);
     if (!list.length) clearStatus();
   }
   var readyTimer = null;
@@ -810,7 +811,7 @@
     var intensityEl = document.querySelector('input[name="intensity"]:checked');
 
     var todo = missing();
-    if (todo.length) return goTo(todo[0]);
+    if (todo.length) return goTo(todo[0], true);
     if (!CFG.ENDPOINT || CFG.ENDPOINT.indexOf("http") !== 0) return complain("Appen er ikke sat op endnu (ENDPOINT mangler i config.js).");
 
     var r = relation();
@@ -830,7 +831,7 @@
 
     var btn = $("submit");
     btn.disabled = true;
-    btn.textContent = "Sender…";
+    setButton("Sender…", "");
     clearStatus();
 
     // text/plain avoids a CORS preflight, which Apps Script cannot answer
@@ -853,7 +854,7 @@
       .catch(function (err) {
         complain("Kunne ikke sende: " + err.message + ". Tjek forbindelsen og prøv igen.");
       })
-      .then(function () { btn.disabled = false; btn.textContent = "Send melding"; refreshReady(); });
+      .then(function () { btn.disabled = false; refreshReady(); });
   });
 
   function isStandalone() {

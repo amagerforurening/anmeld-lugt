@@ -404,23 +404,21 @@ a.icon-btn { text-decoration: none; }
 .send-bar {
   position: sticky; bottom: 0; z-index: 5;
   margin: 0 -18px; padding: 12px 18px calc(env(safe-area-inset-bottom) + 12px);
-  background: linear-gradient(to bottom, transparent, var(--bg) 14px);
+  padding-top: 26px;
+  background: linear-gradient(to bottom, transparent, var(--bg) 22px);
 }
 @media (min-width: 900px) { .send-bar { margin: 0 -28px; padding-left: 28px; padding-right: 28px; } }
 .fineprint { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); text-align: center; }
 .form-status { margin: 0 0 8px; min-height: 0; font-size: 14.5px; color: var(--danger); font-weight: 600; text-align: center; }
 .form-status:empty { display: none; }
-/* Send button while something is missing: greyed, but still tappable (it then shows the way) */
-.btn-primary.waiting { background: var(--line); color: var(--muted); box-shadow: none; }
-.todo { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin: 0 0 10px; font-size: 13.5px; color: var(--ink-2); }
-.todo[hidden] { display: none; }
-.todo-lead { font-weight: 600; }
-#todoList { display: contents; }
-.todo-chip {
-  font: inherit; font-weight: 600; color: var(--ink); cursor: pointer;
-  background: var(--surface); border: 1.5px dashed var(--muted); border-radius: 999px; padding: 4px 11px;
-}
-.todo-chip:hover { border-style: solid; }
+/* Send button while something is missing: greyed, with what's missing written inside it.
+   Still tappable: it then takes you to the first missing field. */
+#submit { flex-direction: column; gap: 1px; line-height: 1.2; }
+#submit .btn-sub { font-size: 13px; font-weight: 500; }
+#submit .btn-sub:empty { display: none; }
+.btn-primary.waiting { background: var(--surface-2); color: var(--ink-2); box-shadow: inset 0 0 0 1.5px var(--line); }
+.btn-primary.waiting .btn-main { color: var(--muted); }
+.btn-primary.waiting .btn-sub { color: var(--ink); }
 .shake { animation: shake .35s; }
 @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 .attention { animation: attention 1.2s; border-radius: var(--radius); }
