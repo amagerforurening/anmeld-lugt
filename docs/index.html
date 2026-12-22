@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="style.css?v=33">
+  <link rel="stylesheet" href="style.css?v=37">
 </head>
 <body>
 <div class="app">
@@ -144,8 +144,17 @@
           <div class="scale-ends"><span>Svag</span><span id="intensityLabel"></span><span>Meget kraftig</span></div>
         </fieldset>
 
-        <details class="block contact">
-          <summary>Vil du have svar fra kommunen? <span class="opt">(valgfrit)</span></summary>
+        <details class="block contact" id="contactBox">
+          <summary>
+            <span class="contact-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.2 3.6c-.5.4-1.3 0-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M8.5 9h7M8.5 12h4.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+            </span>
+            <span class="contact-head">
+              <strong>Vil du have svar fra kommunen?</strong>
+              <span id="contactSub">Skriv din e-mail eller dit nummer, så kan de kontakte dig. Helt frivilligt.</span>
+            </span>
+            <span class="contact-add" aria-hidden="true">Tilføj</span>
+          </summary>
           <p class="contact-note">Felterne er valgfri. Hvis du udfylder dem giver vi dine kontaktoplysninger videre til Københavns Kommune sammen med meldingen, så de kan svare dig. Lad felterne stå tomme, hvis du vil være anonym.</p>
           <div class="contact-fields">
             <input id="name" name="name" type="text" maxlength="100" autocomplete="name" placeholder="Navn (valgfrit)" aria-label="Navn, valgfrit">
@@ -171,6 +180,7 @@
 
         <div class="send-bar">
           <p class="form-status" id="formStatus" role="alert"></p>
+          <button type="button" class="linklike contact-jump" id="contactJump">Vil du have svar? Tilføj kontaktinfo</button>
           <button type="submit" class="btn btn-primary" id="submit"><span class="btn-main">Send melding</span><span class="btn-sub"></span></button>
           <p class="fineprint">Når du sender, gemmes tidspunkt, position og din beskrivelse. <button type="button" class="linklike" data-open-info>Læs om privatliv</button></p>
         </div>
@@ -252,6 +262,7 @@
       </div>
     </div>
     <ol class="steps" id="installSteps"></ol>
+    <p class="install-note" id="installNote" hidden></p>
     <div id="installExtra"></div>
   </div>
   <div class="point-arrow" id="pointArrow" hidden aria-hidden="true">
@@ -263,9 +274,9 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="config.js?v=33"></script>
-<script src="plume.js?v=33"></script>
-<script src="qr.js?v=33"></script>
-<script src="app.js?v=33"></script>
+<script src="config.js?v=37"></script>
+<script src="plume.js?v=37"></script>
+<script src="qr.js?v=37"></script>
+<script src="app.js?v=37"></script>
 </body>
 </html>

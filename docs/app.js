@@ -704,6 +704,31 @@
   // The copy option only makes sense once there is an email address to send it to
   function syncReceipt() { $("receiptRow").hidden = !EMAIL_OK.test($("email").value.trim()); }
   $("email").addEventListener("input", syncReceipt);
+  function contactSummary() {
+    var box = $("contactBox"); if (!box) return;
+    box.querySelector(".contact-add").textContent = box.open ? "Skjul" : "Tilføj";
+    var e = $("email").value.trim(), p = $("phone").value.trim();
+    $("contactSub").textContent = (e || p) ?
+      "Kommunen kan svare dig på " + (e && p ? e + " eller " + p : e || p) + "." :
+      "Skriv din e-mail eller dit nummer, så kan de kontakte dig. Helt frivilligt.";
+  }
+  // The little "Tilføj kontaktinfo" link above Send: only while the card is closed and empty
+  function contactJumpState() {
+    var box = $("contactBox"), has = $("name").value.trim() || $("email").value.trim() || $("phone").value.trim();
+    $("contactJump").hidden = box.open || !!has;
+  }
+  $("contactJump").addEventListener("click", function () {
+    var box = $("contactBox");
+    box.open = true;
+    sheetCtl.reveal();
+    box.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+    setTimeout(function () { $("email").focus({ preventScroll: true }); }, reduceMotion ? 0 : 350);
+  });
+  $("contactBox").addEventListener("toggle", contactJumpState);
+  ["name", "email", "phone"].forEach(function (id) { $(id).addEventListener("input", contactJumpState); });
+  $("contactBox").addEventListener("toggle", contactSummary);
+  ["email", "phone"].forEach(function (id) { $(id).addEventListener("input", contactSummary); });
+
   function loadContact() {
     try {
       var c = JSON.parse(localStorage.getItem(CONTACT_KEY) || "null");
@@ -711,6 +736,7 @@
       $("name").value = c.name || ""; $("email").value = c.email || ""; $("phone").value = c.phone || "";
       if (typeof c.receipt === "boolean") $("receipt").checked = c.receipt;
       if (c.name || c.email || c.phone) { document.querySelector(".contact").open = true; $("forget").hidden = false; }
+      contactSummary(); contactJumpState();
     } catch (e) {}
   }
   function saveContact() {
@@ -731,7 +757,7 @@
     this.hidden = true; syncReceipt();
     toast("Dine oplysninger er glemt på denne telefon");
   });
-  loadContact(); syncReceipt();
+  loadContact(); syncReceipt(); contactSummary(); contactJumpState();
 
   // ================= form =================
   var LEVELS = { 1: "Svag", 2: "Let", 3: "Tydelig", 4: "Kraftig", 5: "Meget kraftig" };
@@ -880,7 +906,7 @@
     resetTime();
     if (wasPast) state.windAt = 0;
     $("report").reset();
-    loadContact(); syncReceipt();
+    loadContact(); syncReceipt(); contactSummary(); contactJumpState();
     $("intensityLabel").textContent = "";
     $("descOpt").textContent = "(valgfrit)";
     clearStatus();
@@ -947,22 +973,30 @@
         ],
         copy: true,
       };
+      // iPhone/iPad. Names follow Apple's own guide (Danish): "Del", "Føj til hjemmeskærm",
+      // "Rediger handlinger", "Åbn som webapp", "Tilføj". Icons are shown too, because the
+      // buttons are often only icons and the names can differ a little between iOS versions.
+      var notFound = "Kan du ikke se " + k("plus", "Føj til hjemmeskærm") + "? Rul helt ned i listen, tryk på " +
+        k(null, "Rediger handlinger") + " og slå den til.";
       if (isIOS && iosBrowser === "safari") {
         if (iosMajor >= 26) return {
           steps: [
-            "Tryk på " + k("dots") + " ved siden af adresselinjen",
-            "Tryk på " + k("share", "Del"),
-            "Rul ned og tryk på " + k("plus", "Føj til hjemmeskærm"),
-            "Tryk på " + k(null, "Tilføj") + " øverst til højre",
+            "Tryk på " + k("dots") + " ved adresselinjen og vælg " + k("share", "Del") +
+              "<small>Har du adresselinjen øverst eller nederst, kan du se " + k("share") + " direkte.</small>",
+            "Rul ned i listen og tryk på " + k("plus", "Føj til hjemmeskærm"),
+            "Lad " + k(null, "Åbn som webapp") + " være slået til, og tryk på " + k(null, "Tilføj"),
           ],
+          note: notFound,
           arrow: isIPad ? null : "bottom-right",
         };
         return {
           steps: [
-            "Tryk på " + k("share", "Del") + (isIPad ? " øverst" : " nederst på skærmen"),
-            "Rul ned og tryk på " + k("plus", "Føj til hjemmeskærm"),
+            "Tryk på " + k("share", "Del") + (isIPad ? " øverst til højre" : " i bjælken nederst") +
+              (isIPad ? "" : "<small>Kan du ikke se bjælken, så tryk nederst på skærmen eller rul lidt op.</small>"),
+            "Rul ned i listen og tryk på " + k("plus", "Føj til hjemmeskærm"),
             "Tryk på " + k(null, "Tilføj") + " øverst til højre",
           ],
+          note: notFound,
           arrow: isIPad ? null : "bottom-center",
         };
       }
@@ -975,18 +1009,21 @@
         };
         if (iosBrowser === "chrome") return {
           steps: [
-            "Tryk på " + k("share", "Del") + " i adresselinjen",
-            "Tryk på " + k("plus", "Føj til hjemmeskærm"),
+            "Tryk på " + k("share", "Del") + " i adresselinjen øverst<small>Er den der ikke, så tryk på " + k("dots") + " og vælg " + k("share", "Del") + ".</small>",
+            "Rul ned i listen og tryk på " + k("plus", "Føj til hjemmeskærm"),
             "Tryk på " + k(null, "Tilføj"),
           ],
+          note: notFound,
           arrow: "top-right",
         };
         return {
           steps: [
-            "Tryk på " + (iosBrowser === "firefox" ? k("burger") : k("dots")) + " menuen",
-            "Tryk på " + k("share", "Del"),
-            "Tryk på " + k("plus", "Føj til hjemmeskærm") + " og derefter " + k(null, "Tilføj"),
+            "Tryk på " + (iosBrowser === "firefox" ? k("burger") : k("dots")) + " menuen og vælg " + k("share", "Del"),
+            "Rul ned i listen og tryk på " + k("plus", "Føj til hjemmeskærm"),
+            "Tryk på " + k(null, "Tilføj"),
           ],
+          note: notFound + (iosBrowser === "firefox" || iosBrowser === "edge" ?
+            " Virker det ikke, så åbn siden i " + k(null, "Safari") + " i stedet." : ""),
         };
       }
       if (isAndroid) {
@@ -1030,6 +1067,8 @@
       $("installSub").textContent = g.sub || "Så åbner den som en app – klar med ét tryk.";
       $("installSteps").innerHTML = g.steps.map(function (s) { return "<li>" + s + "</li>"; }).join("");
       $("installSteps").hidden = !g.steps.length;
+      $("installNote").innerHTML = g.note || "";
+      $("installNote").hidden = !g.note;
       var extra = $("installExtra");
       extra.innerHTML = "";
       var url = location.href.split("#")[0].split("?")[0];
