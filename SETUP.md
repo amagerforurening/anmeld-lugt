@@ -76,7 +76,7 @@ It's a good idea to email them first and ask whether they want automatic reports
 
 **Copy to the citizen:** once a valid email is typed, the switch "Send mig en kopi af mailen til kommunen" appears (on by default). The citizen then gets the same mail as Bcc, so the municipality doesn't see it went to them. Each copy counts as one more recipient against the 100 per day. To stop anyone using the form to flood someone else's inbox, one address gets at most 5 copies per 6 hours (`MAX_COPIES_PER_EMAIL_6H` in `Code.gs`); the report is still sent to the municipality after that.
 
-**Remembered on the phone:** with "Husk på denne telefon" switched on (the default), the app saves name, email and phone in the phone's own storage after a report is sent, so they're filled in next time. Nothing about it is stored on a server. "Glem mine oplysninger" deletes them.
+**Remembered on the device:** with "Husk på denne enhed" switched on (the default), the app saves name, email and phone in the phone's own storage after a report is sent, so they're filled in next time. Nothing about it is stored on a server. "Glem mine oplysninger" deletes them.
 
 **Quota:** a free Gmail account can send to 100 recipients per day through Apps Script. Each report uses 1 recipient, or 2 if it also goes to the municipality, so that's 100 or 50 reports per day. If the quota runs out, reports are still saved in the sheet; only the email is skipped.
 

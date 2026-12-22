@@ -950,12 +950,22 @@
     var iosMajor = (function () { var m = ua.match(/OS (\d+)_/); return m ? +m[1] : (isIPad ? 26 : 0); })();
     var iosBrowser = /CriOS/.test(ua) ? "chrome" : /FxiOS/.test(ua) ? "firefox" : /EdgiOS/.test(ua) ? "edge" : "safari";
     var andBrowser = /SamsungBrowser/.test(ua) ? "samsung" : /Firefox/.test(ua) ? "firefox" : /EdgA/.test(ua) ? "edge" : "chrome";
+    // Android: opened inside another app (a QR scanner, a mail or chat app) instead of the browser itself.
+    // A bare WebView says "; wv)" in its user agent. A browser "app window" (Custom Tab) looks like the
+    // browser, but usually gets the opening app as referrer: android-app://com.some.app
+    var andWebView = isAndroid && /; wv\)/.test(ua);
+    var andFromApp = isAndroid && /^android-app:\/\//.test(document.referrer || "");
+    var andOpenIn = andWebView ? "Åbn i browser" :
+      { firefox: "Åbn i Firefox", samsung: "Åbn i Samsung Internet", edge: "Åbn i Edge", chrome: "Åbn i Chrome" }[andBrowser];
+    var iosWebView = isIOS && !/Safari\//.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
+    var OTHER_APP = "inde i en anden app, såsom Messenger, Facebook eller en QR-kode-scanner";
     var deferred = null;
 
     var I = {
       share: '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3v11M8 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 10H6.5A1.5 1.5 0 0 0 5 11.5v8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5H16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
       dots: '<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg>',
       kebab: '<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg>',
+      compass: '<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor"/></svg>',
       burger: '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
       plus: '<svg viewBox="0 0 24 24" width="18" height="18"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8.5v7M8.5 12h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
     };
@@ -963,21 +973,30 @@
 
     // Each guide: steps (HTML), optional arrow position, optional extra
     function guide() {
-      if (inApp) return {
-        title: "Åbn siden i din browser først",
-        sub: "Appen kan ikke installeres inde fra Facebook, Instagram og lignende apps.",
-        steps: [
-          "Tryk på " + k("dots") + " eller " + k("kebab") + " øverst i hjørnet",
-          "Vælg " + k(null, isIOS ? "Åbn i Safari" : "Åbn i browser"),
-          "Tryk på " + k(null, "Installer") + " igen derinde",
-        ],
-        copy: true,
-      };
+      if (inApp || iosWebView || andWebView || andFromApp) {
+        // On Android an app window from a browser (Custom Tab) reports that browser, i.e. the one you use
+        var openIn = isIOS ? null : (andFromApp && !inApp && !andWebView) ? andOpenIn : "Åbn i browser";
+        return {
+          title: "Åbn siden i din browser først",
+          sub: "Siden er åbnet " + OTHER_APP + ", og derfra kan den ikke installeres.",
+          steps: [
+            isIOS ? "Tryk på " + k("dots") + " eller " + k("compass") + " i et af hjørnerne"
+                  : "Tryk på " + k("kebab") + " øverst til højre",
+            isIOS ? "Vælg " + k(null, "Åbn i Safari") + " eller " + k(null, "Åbn i browser")
+                  : "Vælg " + k(null, openIn) + " <small>Hedder det noget andet, så vælg det punkt, der åbner siden i din browser.</small>",
+            "Tryk på " + k(null, "Installer") + " igen derinde",
+          ],
+          copy: true,
+          arrow: isIOS ? null : "top-right",
+        };
+      }
       // iPhone/iPad. Names follow Apple's own guide (Danish): "Del", "Føj til hjemmeskærm",
       // "Rediger handlinger", "Åbn som webapp", "Tilføj". Icons are shown too, because the
       // buttons are often only icons and the names can differ a little between iOS versions.
       var notFound = "Kan du ikke se " + k("plus", "Føj til hjemmeskærm") + "? Rul helt ned i listen, tryk på " +
         k(null, "Rediger handlinger") + " og slå den til.";
+      var safariInApp = "<br><br>Kan du slet ikke finde " + k("share", "Del") + "? Er siden åbnet " + OTHER_APP +
+        ", så tryk først på " + k("compass") + " nederst til højre eller vælg " + k(null, "Åbn i Safari") + ".";
       if (isIOS && iosBrowser === "safari") {
         if (iosMajor >= 26) return {
           steps: [
@@ -986,7 +1005,7 @@
             "Rul ned i listen og tryk på " + k("plus", "Føj til hjemmeskærm"),
             "Lad " + k(null, "Åbn som webapp") + " være slået til, og tryk på " + k(null, "Tilføj"),
           ],
-          note: notFound,
+          note: notFound + safariInApp,
           arrow: isIPad ? null : "bottom-right",
         };
         return {
@@ -996,7 +1015,7 @@
             "Rul ned i listen og tryk på " + k("plus", "Føj til hjemmeskærm"),
             "Tryk på " + k(null, "Tilføj") + " øverst til højre",
           ],
-          note: notFound,
+          note: notFound + safariInApp,
           arrow: isIPad ? null : "bottom-center",
         };
       }
@@ -1027,7 +1046,10 @@
         };
       }
       if (isAndroid) {
+        var andNote = "Ser menuen anderledes ud? Er siden åbnet " + OTHER_APP + ", så tryk først på " +
+          k("kebab") + " og vælg " + k(null, andOpenIn) + ".";
         if (andBrowser === "samsung") return {
+          note: andNote,
           steps: [
             "Tryk på " + k("burger") + " menuen nederst",
             "Tryk på " + k(null, "Tilføj side til"),
@@ -1036,6 +1058,7 @@
           arrow: "bottom-right",
         };
         if (andBrowser === "firefox") return {
+          note: andNote,
           steps: [
             "Tryk på " + k("kebab") + " menuen øverst til højre",
             "Tryk på " + k("kebab", "mere"),
@@ -1044,6 +1067,7 @@
           ],
         };
         return {
+          note: andNote,
           steps: [
             "Tryk på " + k("kebab") + " øverst til højre",
             "Tryk på " + k(null, "Installer app") + " eller " + k("plus", "Føj til startskærm"),
