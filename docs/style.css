@@ -277,21 +277,21 @@ legend {
 .opt { font-weight: 400; color: var(--muted); font-size: 14px; }
 .field-label { display: block; font-size: 14px; color: var(--ink-2); margin: 14px 0 6px; }
 
-.chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.chip { position: relative; display: block; cursor: pointer; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { position: relative; display: block; cursor: pointer; flex: 1 1 auto; }
 .chip-wide { grid-column: 1 / -1; }
 .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .chip span {
-  display: flex; align-items: center; gap: 10px; min-height: 52px;
-  padding: 9px 10px; border-radius: 14px;
+  display: flex; align-items: center; gap: 8px; min-height: 44px;
+  padding: 6px 14px 6px 6px; border-radius: 14px;
   background: var(--surface); box-shadow: inset 0 0 0 1px var(--line);
   font-size: 15px; font-weight: 500; transition: box-shadow .15s, background-color .15s, transform .1s;
 }
 .chip i {
-  flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px;
+  flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px;
   background: var(--surface-2); color: var(--ink-2); transition: background-color .15s, color .15s;
 }
-.chip i svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.chip i svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .chip input:checked + span { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
 .chip input:checked + span i { background: var(--accent); color: var(--surface); }
 .chip input:focus-visible + span { outline: 3px solid var(--blue); outline-offset: 2px; }
@@ -446,6 +446,16 @@ a.icon-btn { text-decoration: none; }
 @keyframes pop { from { transform: scale(.5); opacity: 0; } }
 .done h1 { font-size: 22px; margin: 0 0 6px; }
 .done > p { color: var(--ink-2); margin: 0 0 20px; }
+.airport-note {
+  margin: 0 0 22px; padding: 14px 16px; border-radius: var(--radius); text-align: left;
+  background: color-mix(in srgb, #c98a00 10%, var(--surface)); box-shadow: inset 4px 0 0 #c98a00;
+}
+.airport-note[hidden] { display: none; }
+.airport-note strong { display: block; font-size: 15px; margin-bottom: 4px; }
+.airport-note p { margin: 0 0 8px; font-size: 14px; color: var(--ink-2); line-height: 1.5; }
+.airport-links { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: 10px; }
+.airport-links .linklike { font-size: 14px; }
+.done .airport-note { margin-bottom: 14px; }
 .callout { background: var(--surface); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); text-align: left; margin-bottom: 14px; }
 .callout p { margin: 4px 0 14px; color: var(--ink-2); font-size: 15px; }
 .callout .btn { width: 100%; }

@@ -429,11 +429,22 @@
   }
   function kmText(km) { return km < 0.05 ? "på stedet" : fmt(km, 1) + " km væk"; }
 
+  // Smell from the airport: the municipality doesn't act on it, so also point to Miljømåler CPH
+  (function () {
+    var ua = navigator.userAgent;
+    var store = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ?
+      "https://apps.apple.com/dk/app/id1485115926" :
+      /Android/.test(ua) ? "https://play.google.com/store/apps/details?id=com.gmail.chholbech.cph" : null;
+    if (store) document.querySelectorAll("[data-cph-store]").forEach(function (a) { a.href = store; });
+  })();
+  function fromAirport(s) { return s === "cph" || s === "cph-maybe" || s === "both"; }
+
   function renderVerdict(stateOverride, text) {
     var v = $("verdict"), title = $("verdictTitle"), body = $("verdictText"), hint = $("verdictHint"), btn = $("locateBtn");
     var r = relation();
     var s = stateOverride || verdictState(r);
     v.dataset.state = s;
+    $("airportNote").hidden = !fromAirport(s);
     btn.hidden = s !== "nopos";
 
     var moved = r && state.pos.source === "kort" ? "Du har valgt stedet på kortet. " : "";
@@ -896,6 +907,10 @@
       prov === "maybe" ? "Vinden kom næsten fra Prøvestenen – det står i meldingen." :
       "Meldingen er gemt med din position og vinden lige nu.";
     if (receipt) $("doneText").textContent += " Du får en kopi på mail om lidt.";
+    var airport = cph === "yes" || cph === "maybe";
+    $("doneAirport").hidden = !airport;
+    // The municipality can't act on airport smell; keep the phone number when Prøvestenen may be involved too
+    $("callKommune").hidden = airport && prov !== "yes" && prov !== "maybe";
     $("installTip").hidden = isStandalone();
     if (sheetCtl.isPhone()) sheetCtl.set("half");
     $("sheetBody").scrollTop = 0; $("sheet").scrollTop = 0;

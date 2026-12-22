@@ -7,10 +7,11 @@
   var $ = function (id) { return document.getElementById(id); };
   var reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // Reports from before the smell types were split carry the old combined names
   var SHORT = {
-    "Olie / benzin / diesel": "Olie / benzin", "Brændt / asfalt / tjære": "Brændt / asfalt",
-    "Gas / svovl / rådne æg": "Gas / svovl", "Kemikalier / opløsningsmiddel": "Kemisk",
-    "Flybrændstof / udstødning": "Flybrændstof", "Kloak / affald": "Kloak / affald", "Andet": "Andet",
+    "Olie / benzin / diesel": "Olie / benzin / diesel", "Brændt / asfalt / tjære": "Brændt / asfalt / tjære",
+    "Gas / svovl / rådne æg": "Gas / svovl / rådne æg", "Kemikalier / opløsningsmiddel": "Kemikalier / opløsningsmiddel",
+    "Flybrændstof / udstødning": "Flybrændstof / udstødning", "Kloak / affald": "Kloak / affald",
   };
   var CAT_NAME = { prov: "Prøvestenen", cph: "Lufthavnen", other: "Anden / ukendt" };
   var DIR8 = ["nord", "nordøst", "øst", "sydøst", "syd", "sydvest", "vest", "nordvest"];

@@ -41,9 +41,15 @@ var CONFIG = {
 
 // The smell types the app offers. Anything else sent to the server is dropped.
 var ALLOWED_SMELLS = [
-  'Olie / benzin / diesel', 'Brændt / asfalt / tjære', 'Gas / svovl / rådne æg',
-  'Kemikalier / opløsningsmiddel', 'Flybrændstof / udstødning', 'Kloak / affald', 'Andet',
+  'Benzin', 'Diesel', 'Olie', 'Tjære', 'Asfalt', 'Brændt', 'Gas', 'Svovl', 'Rådne æg',
+  'Kemikalier', 'Opløsningsmiddel', 'Flybrændstof', 'Udstødning', 'Kloak', 'Affald', 'Andet',
 ];
+// Combined names used before the types were split. Only read back (the public map), never accepted.
+var OLD_SMELLS = [
+  'Olie / benzin / diesel', 'Brændt / asfalt / tjære', 'Gas / svovl / rådne æg',
+  'Kemikalier / opløsningsmiddel', 'Flybrændstof / udstødning', 'Kloak / affald',
+];
+function knownSmell_(x) { return ALLOWED_SMELLS.indexOf(x) >= 0 || OLD_SMELLS.indexOf(x) >= 0; }
 
 var HEADERS = [
   'Modtaget', 'Lugt startede', 'Lugt stoppede', 'Fra Prøvestenen?', 'Afstand Prøvestenen (km)', 'Fra Lufthavnen?', 'Afstand Lufthavnen (km)',
@@ -89,7 +95,7 @@ var PUBLIC_FIELDS_ = {
   e: function (v) { return typeof v === 'string' && /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(v); },
   lat: function (v) { return typeof v === 'number' && isFinite(v); },
   lon: function (v) { return typeof v === 'number' && isFinite(v); },
-  s: function (v) { return Array.isArray(v) && v.every(function (x) { return ALLOWED_SMELLS.indexOf(x) >= 0; }); },
+  s: function (v) { return Array.isArray(v) && v.every(knownSmell_); },
   p: function (v) { return v === null || v === 'yes' || v === 'maybe' || v === 'no'; },
   c: function (v) { return v === null || v === 'yes' || v === 'maybe' || v === 'no'; },
   d: function (v) { return v === 1; },
@@ -133,7 +139,7 @@ function publicReports_() {
     if (!(start instanceof Date) || lat === null || lon === null) continue;
     if (start.getTime() < since) continue;
     var end = at(r, C.end);
-    var smells = String(at(r, C.smells) || '').split(', ').filter(function (x) { return ALLOWED_SMELLS.indexOf(x) >= 0; });
+    var smells = String(at(r, C.smells) || '').split(', ').filter(knownSmell_);
     var rep = {
       t: start.toISOString(),
       lat: snap(lat, STEP_LAT), lon: snap(lon, STEP_LON),
@@ -522,7 +528,7 @@ function compass_(deg) {
 function testSetup() {
   var fake = {
     postData: { contents: JSON.stringify({
-      lat: 55.6655, lon: 12.6305, accuracy: 12, locationSource: 'gps', smells: ['Olie / benzin / diesel'],
+      lat: 55.6655, lon: 12.6305, accuracy: 12, locationSource: 'gps', smells: ['Benzin'],
       description: 'TEST – ignorer', intensity: 3, clientTime: new Date().toISOString(),
     }) },
   };
