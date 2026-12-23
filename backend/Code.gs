@@ -243,11 +243,17 @@ function handleReport_(d, trusted) {
       if (kommune.key !== 'kbh' && (RANK[prov.level] || 0) > (RANK[cph.level] || 0)) {
         wanted.push({ key: 'kbh', handler: 'Københavns Kommune', email: CONFIG.KOMMUNE_EMAIL });
       }
-      if (suspicious || trusted) wanted = [];
+      // Almost certainly the airport: saved and on the map, but not mailed to a municipality.
+      // d.airportOnly = the app already told the person so. Keep that promise even if the wind has
+      // just shifted, because it also covers their contact details.
+      var airportOnly = typeof Kommune !== 'undefined' && (Kommune.airportOnly(prov.level, cph.level, smells, desc) ||
+        (d.airportOnly === true && Kommune.onlyJetFuel(smells, desc)));
+      if (suspicious || trusted || airportOnly) wanted = [];
       wanted = wanted.filter(function (k) { return !!k.email; });
       var kommuner = wanted.filter(function (k) { return dailyTake_('kommune_' + k.key, CONFIG.MAX_KOMMUNE_PER_DAY); });
       var capped = wanted.filter(function (k) { return kommuner.indexOf(k) < 0; }).map(function (k) { return k.handler; });
-      var sentTo = suspicious ? 'Ingen (mistænkelig – ikke sendt)' :
+      // The public map hides rows that start with 'Ingen'
+      var sentTo = suspicious ? 'Ingen (mistænkelig – ikke sendt)' : airportOnly ? 'Kun ejer (lufthavnslugt – ikke sendt til kommunen)' :
         (kommuner.length ? kommuner.map(function (k) { return k.handler; }).join(' + ') + ' + ejer' : capped.length ? 'Kun ejer' : 'Ejer') +
         (capped.length ? ' (dagsgrænse nået for ' + capped.join(' og ') + ')' : '');
       var sh = sheet_();
@@ -280,6 +286,7 @@ function handleReport_(d, trusted) {
     var tag = (prov.level === 'yes' ? '[Prøvestenen] ' : prov.level === 'maybe' ? '[Prøvestenen?] ' : '') +
               (cph.level === 'yes' ? '[Lufthavnen] ' : cph.level === 'maybe' ? '[Lufthavnen?] ' : '');
     // Only when no municipality gets it: the subject is the same for everyone on the mail
+    if (airportOnly) tag = '[Ikke sendt til kommunen] ' + tag;
     if (capped.length && !kommuner.length) tag = '[Ikke sendt til kommunen – dagsgrænse nået] ' + tag;
     var subject = tag + (end ? 'Lugtmelding ' : 'Lugt NU ') + Utilities.formatDate(start, tz, 'dd-MM HH.mm') + ' – ' +
       (smells.filter(function (x) { return x !== 'Andet'; })[0] || truncate_(mailDesc, 40)) + (address ? ' – ' + address.split(',')[0] : '');
@@ -307,7 +314,7 @@ function handleReport_(d, trusted) {
     lines.push('');
     lines.push('Position: ' + lat.toFixed(5) + ', ' + lon.toFixed(5) + ' – ' +
       (source === 'GPS' ? 'GPS, præcision ca. ' + (num_(d.accuracy) || '?') + ' m' : 'valgt af borgeren på kortet'));
-    lines.push('Kommune: ' + kommune.name);
+    lines.push('Kommune: ' + kommune.name + (airportOnly ? ' (ikke sendt dertil: ligner lugt fra lufthavnen)' : ''));
     lines.push('Kort: ' + mapLink);
     lines.push('Prøvestenen ligger mod ' + compass_(prov.bearing) + ', Lufthavnen mod ' + compass_(cph.bearing) + ' set fra borgeren.');
     lines.push('');
@@ -333,7 +340,7 @@ function handleReport_(d, trusted) {
 
     var report = {
       id: reportId, received: now, start: start, end: end, pastStart: pastStart, tz: tz,
-      lat: lat, lon: lon, accuracy: num_(d.accuracy), source: source, address: address, kommune: kommune.name, mapLink: mapLink,
+      lat: lat, lon: lon, accuracy: num_(d.accuracy), source: source, address: address, kommune: kommune.name + (airportOnly ? ' (ikke sendt dertil: ligner lugt fra lufthavnen)' : ''), mapLink: mapLink,
       smells: smells, desc: mailDesc, intensity: intensity, prov: prov, cph: cph, wind: wind,
       name: mailName, email: r.email, phone: r.phone,
     };
@@ -361,7 +368,7 @@ function handleReport_(d, trusted) {
       receipt = false; // quota used up today – the report is still saved in the sheet
     }
 
-    return { ok: true, provestenen: prov.level, lufthavnen: cph.level, receipt: receipt };
+    return { ok: true, provestenen: prov.level, lufthavnen: cph.level, receipt: receipt, airportOnly: airportOnly };
 }
 
 // ---------- abuse protection ----------

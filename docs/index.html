@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="style.css?v=44">
+  <link rel="stylesheet" href="style.css?v=45">
 </head>
 <body>
 <div class="app">
@@ -90,7 +90,7 @@
 
       <div class="airport-note" id="airportNote" hidden>
         <strong>Lugt fra lufthavnen</strong>
-        <p>Kommunen griber ikke ind over for lugt fra lufthavnen. Meld den alligevel her, så kommunen kan se, hvor stort problemet er.</p>
+        <p>Kommunen er ikke myndighed for lufthavnen, men der kan også være andre kilder i samme retning. Meld derfor altid lugten her.</p>
         <p>Meld den også i <b>Miljømåler CPH</b>, en gratis app fra borgergruppen Borgere mod lufthavnsforurening. Den kan sende din henvendelse videre til Miljøstyrelsen og lufthavnen.</p>
         <div class="airport-links">
           <a class="btn btn-dark small" data-cph-store href="https://lufthavnsforurening.dk/appen/" target="_blank" rel="noopener">Hent Miljømåler CPH</a>
@@ -147,6 +147,14 @@
             <label class="chip"><input type="checkbox" name="smell" value="Affald"><span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6.5h15"/><path d="M9.5 6.5V4.8c0-.7.6-1.3 1.3-1.3h2.4c.7 0 1.3.6 1.3 1.3v1.7"/><path d="M6.3 6.5l.9 12.6c.1.8.7 1.4 1.5 1.4h6.6c.8 0 1.4-.6 1.5-1.4l.9-12.6"/><path d="M10 10.5v6M14 10.5v6"/></svg></i>Affald</span></label>
             <label class="chip"><input type="checkbox" name="smell" value="Andet" id="smellOther"><span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.2 4.8a2.1 2.1 0 0 1 3 3L8.4 17.6l-4 1 1-4z"/><path d="M13.6 6.4l4 4"/></svg></i>Andet</span></label>
           </div>
+          <div class="airport-note only" id="airportOnlyNote" role="status" hidden>
+            <strong>Det ligner lugt fra lufthavnen</strong>
+            <p>Kommunen er ikke myndighed for lufthavnen. Meldingen bliver derfor registreret på kortet, men ikke sendt til kommunen.</p>
+            <p>Meld den også i <b>Miljømåler CPH</b>, som kan sende den videre til Miljøstyrelsen og lufthavnen.</p>
+            <div class="airport-links">
+              <a class="btn btn-dark small" data-cph-store href="https://lufthavnsforurening.dk/appen/" target="_blank" rel="noopener">Hent Miljømåler CPH</a>
+            </div>
+          </div>
           <label class="field-label" for="description">Beskriv med dine egne ord <span class="opt" id="descOpt">(valgfrit)</span></label>
           <textarea id="description" name="description" rows="2" maxlength="1000" placeholder="F.eks. sød tjærelugt, svier i øjnene, startede for 10 min. siden"></textarea>
         </fieldset>
@@ -174,7 +182,8 @@
             </span>
             <span class="contact-add" aria-hidden="true">Tilføj</span>
           </summary>
-          <p class="contact-note">Felterne er valgfri. Hvis du udfylder dem giver vi dine kontaktoplysninger videre til <span id="contactKommune">kommunen (København, eller Tårnby hvis du er i Tårnby eller Dragør)</span> sammen med meldingen, så de kan svare dig. Lad felterne stå tomme, hvis du vil være anonym.</p>
+          <p class="contact-note" id="contactNote">Felterne er valgfri. Hvis du udfylder dem giver vi dine kontaktoplysninger videre til <span id="contactKommune">kommunen (København, eller Tårnby hvis du er i Tårnby eller Dragør)</span> sammen med meldingen, så de kan svare dig. Lad felterne stå tomme, hvis du vil være anonym.</p>
+          <p class="contact-note" id="contactAirport" hidden>Meldingen sendes ikke til kommunen, så du får ikke svar derfra. Skriver du dine kontaktoplysninger, gemmes de kun hos den ansvarlige for appen.</p>
           <div class="contact-fields">
             <input id="name" name="name" type="text" maxlength="100" autocomplete="name" placeholder="Navn (valgfrit)" aria-label="Navn, valgfrit">
             <input id="email" name="email" type="email" maxlength="150" autocomplete="email" inputmode="email" placeholder="E-mail (valgfrit)" aria-label="E-mail, valgfrit">
@@ -183,7 +192,7 @@
           <label class="toggle small receipt-row" id="receiptRow" hidden>
             <input type="checkbox" id="receipt" checked>
             <span class="switch" aria-hidden="true"></span>
-            <span>Send mig en kopi af mailen til kommunen</span>
+            <span>Send mig en kopi af mailen</span>
           </label>
           <div class="remember-row">
             <label class="toggle small">
@@ -211,11 +220,11 @@
       <div class="done-check" aria-hidden="true">
         <svg viewBox="0 0 52 52" width="64" height="64"><circle cx="26" cy="26" r="24" fill="none" stroke="currentColor" stroke-width="3"/><path d="M15 27 L23 34 L38 18" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </div>
-      <h1>Tak – din melding er sendt</h1>
+      <h1 id="doneTitle">Tak – din melding er sendt</h1>
       <p id="doneText"></p>
         <div class="airport-note" id="doneAirport" hidden>
         <strong>Lugt fra lufthavnen</strong>
-        <p>Kommunen griber ikke ind over for lugt fra lufthavnen. Meld den alligevel her, så kommunen kan se, hvor stort problemet er.</p>
+        <p id="doneAirportText">Kommunen er ikke myndighed for lufthavnen.</p>
         <p>Meld den også i <b>Miljømåler CPH</b>, en gratis app fra borgergruppen Borgere mod lufthavnsforurening. Den kan sende din henvendelse videre til Miljøstyrelsen og lufthavnen.</p>
         <div class="airport-links">
           <a class="btn btn-dark small" data-cph-store href="https://lufthavnsforurening.dk/appen/" target="_blank" rel="noopener">Hent Miljømåler CPH</a>
@@ -266,9 +275,10 @@
 
     <h3 id="privacy">Privatliv</h3>
     <p>Når du sender, gemmes tidspunkt, din position, lugtbeskrivelse, styrke og vinddata. Meldingen gemmes i et Google Sheet og sendes som e-mail til den ansvarlige for appen<span id="privKommune"></span>.</p>
-    <p>Vælger du “Send mig en kopi”, får du den samme mail, som kommunen får, på din e-mail.</p>
+    <p>Vælger du “Send mig en kopi”, får du en kopi af den mail, der bliver sendt om din melding.</p>
     <p>Vælger du “Husk på denne enhed”, gemmes navn, e-mail og telefon kun på din egen enhed, så du slipper for at skrive dem igen. Du kan altid trykke “Glem mine oplysninger”.</p>
     <p>Navn, e-mail og telefon er valgfrie. Skriver du dem, giver vi dem videre til kommunen sammen med meldingen, så den kan svare dig. Er du i Tårnby eller Dragør, er det Tårnby Kommune, som også behandler miljøsager for Dragør. Ser lugten ud til at komme fra Prøvestenen, får Københavns Kommune også meldingen, fordi Prøvestenen ligger der. Alle andre steder er det Københavns Kommune. Skriver du dem ikke, er meldingen anonym.</p>
+    <p>Peger vinden tydeligt på lufthavnen, og har du kun valgt “Flybrændstof”, sendes meldingen ikke til kommunen, fordi den ikke er myndighed for lufthavnen. Den gemmes stadig og vises på kortet.</p>
     <p>Oplysningerne bruges kun til at dokumentere lugtgener og slettes senest 2 år efter. Du kan få indsigt eller få dem slettet ved at skrive til <a id="privContact" href="#">den ansvarlige</a>.</p>
     <p>For at undgå spam sender appen også et tilfældigt nummer for din telefon og et par tekniske oplysninger, fx hvor længe siden var åben, og om der blev trykket på den. Det kan ikke bruges til at finde ud af, hvem du er, og bruges kun til at sortere automatiske meldinger fra.</p>
     <p class="muted">Ingen cookies, ingen reklamer, ingen sporing på tværs af sider. Kortdata © OpenStreetMap-bidragydere. Vind © DMI.</p>
@@ -302,10 +312,10 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="config.js?v=44"></script>
-<script src="plume.js?v=44"></script>
-<script src="kommune.js?v=44"></script>
-<script src="qr.js?v=44"></script>
-<script src="app.js?v=44"></script>
+<script src="config.js?v=45"></script>
+<script src="plume.js?v=45"></script>
+<script src="kommune.js?v=45"></script>
+<script src="qr.js?v=45"></script>
+<script src="app.js?v=45"></script>
 </body>
 </html>

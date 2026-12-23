@@ -72,9 +72,11 @@ Every report goes to the municipality its position is in (GPS or the dot on the 
 |---|---|---|
 | Tårnby | `TAARNBY_EMAIL` | `miljo@taarnby.dk` |
 | Dragør | `DRAGOER_EMAIL` | `miljo@taarnby.dk` (Tårnby handles environmental cases for Dragør) |
-| Everywhere else | `KOMMUNE_EMAIL` | `virkmiljoe@kk.dk` (København) |
+| Everywhere else | `KOMMUNE_EMAIL` | `virkmiljoe@tmf.kk.dk` (København) |
 
 Reports from Tårnby and Dragør where the wind points to Prøvestenen also go to København, because Prøvestenen is there. If the airport is just as likely (both "yes" or both "maybe") or more likely, they don't: that far south it is then almost certainly the airport. They use 3 recipients of the daily quota.
+
+**Airport smell isn't sent to a municipality.** Neither København nor Tårnby is the authority for the airport. When the wind clearly points to the airport ("yes"), Prøvestenen is ruled out ("no"), "Flybrændstof" is the only smell chosen and there is no description, the report is saved, shown on the public map and mailed to the owner only. The app says so before sending and points to Miljømåler CPH. Every other report is sent as usual, because there can be other sources in the same direction. The rule is `airportOnly` in `Kommune.gs`/`kommune.js`.
 
 Set an address to `''` to stop forwarding to that municipality, then redeploy as a new version (see the note in step 2). `testSetup` only mails the owner, never a municipality. København says it can often send an inspector within about 20 minutes if a complaint arrives while the smell is still there.
 

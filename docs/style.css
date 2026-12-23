@@ -451,6 +451,7 @@ a.icon-btn { text-decoration: none; }
   background: color-mix(in srgb, #c98a00 10%, var(--surface)); box-shadow: inset 4px 0 0 #c98a00;
 }
 .airport-note[hidden] { display: none; }
+.airport-note.only { margin: 12px 0 0; }
 .airport-note strong { display: block; font-size: 15px; margin-bottom: 4px; }
 .airport-note p { margin: 0 0 8px; font-size: 14px; color: var(--ink-2); line-height: 1.5; }
 .airport-links { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: 10px; }

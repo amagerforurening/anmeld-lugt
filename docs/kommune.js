@@ -66,6 +66,13 @@ var Kommune = (function () {
   }
   return {
     INFO: INFO,
+    // Almost certainly the airport: the wind clearly points there, Prøvestenen is ruled out, and jet
+    // fuel is the only thing reported. No municipality is the authority for the airport, so these are
+    // saved and shown on the map, but not mailed to one.
+    onlyJetFuel: function (smells, desc) { return smells.length === 1 && smells[0] === "Flybrændstof" && !desc; },
+    airportOnly: function (prov, cph, smells, desc) {
+      return cph === "yes" && prov === "no" && this.onlyJetFuel(smells, desc);
+    },
     at: function (lat, lon) {
       return INFO[inside(AREAS.dragoer, lat, lon) ? "dragoer" : inside(AREAS.taarnby, lat, lon) ? "taarnby" : "kbh"];
     },

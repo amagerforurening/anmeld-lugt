@@ -450,6 +450,7 @@
     var s = stateOverride || verdictState(r);
     v.dataset.state = s;
     $("airportNote").hidden = !fromAirport(s);
+    refreshSoon(); // the wind also decides whether the municipality gets the report
     btn.hidden = s !== "nopos";
 
     var moved = r && state.pos.source === "kort" ? "Du har valgt stedet på kortet. " : "";
@@ -724,14 +725,14 @@
     var box = $("contactBox"); if (!box) return;
     box.querySelector(".contact-add").textContent = box.open ? "Skjul" : "Tilføj";
     var e = $("email").value.trim(), p = $("phone").value.trim();
-    $("contactSub").textContent = (e || p) ?
+    $("contactSub").textContent = !$("airportOnlyNote").hidden ? "Kommunen svarer ikke på lugt fra lufthavnen." : (e || p) ?
       "Kommunen kan svare dig på " + (e && p ? e + " eller " + p : e || p) + "." :
       "Skriv din e-mail eller dit nummer, så kan de kontakte dig. Helt frivilligt.";
   }
   // The little "Tilføj kontaktinfo" link above Send: only while the card is closed and empty
   function contactJumpState() {
     var box = $("contactBox"), has = $("name").value.trim() || $("email").value.trim() || $("phone").value.trim();
-    $("contactJump").hidden = box.open || !!has;
+    $("contactJump").hidden = box.open || !!has || !$("airportOnlyNote").hidden;
   }
   $("contactJump").addEventListener("click", function () {
     var box = $("contactBox");
@@ -817,15 +818,29 @@
     btn.querySelector(".btn-main").textContent = main;
     btn.querySelector(".btn-sub").textContent = sub || "";
   }
+  // Clearly airport smell: saved and on the map, but not mailed to the municipality (see kommune.js)
+  function airportOnly() {
+    var r = relation();
+    return !!r && Kommune.airportOnly(r.prov.level, r.cph.level, chosenSmells(), $("description").value.trim());
+  }
   function refreshReady() {
     var btn = $("submit");
     if (btn.disabled) return; // sending
+    var only = airportOnly();
+    if ($("airportOnlyNote").hidden === only) {
+      $("airportOnlyNote").hidden = !only;
+      $("contactNote").hidden = only;
+      $("contactAirport").hidden = !only;
+      contactSummary(); contactJumpState();
+    }
+    if (only) $("airportNote").hidden = true; // one airport box at a time
+    else $("airportNote").hidden = !fromAirport($("verdict").dataset.state);
     var list = missing();
     btn.classList.toggle("waiting", list.length > 0);
     btn.setAttribute("aria-disabled", list.length ? "true" : "false");
     // What's missing is written inside the grey button: "Mangler din position og hvad det lugter af"
     var names = list.map(function (m) { return m.label; });
-    var sub = !names.length ? "" : "Mangler " + (names.length === 1 ? names[0] : names.slice(0, -1).join(", ") + " og " + names[names.length - 1]);
+    var sub = !names.length ? (only ? "Registreres på kortet, sendes ikke til kommunen" : "") : "Mangler " + (names.length === 1 ? names[0] : names.slice(0, -1).join(", ") + " og " + names[names.length - 1]);
     setButton("Send melding", sub);
     if (!list.length) clearStatus();
   }
@@ -869,6 +884,7 @@
       endTime: when.ended ? endTime().toISOString() : null,
       clientWind: state.wind, clientLevels: r ? { prov: r.prov.level, cph: r.cph.level } : null,
       userAgent: navigator.userAgent.slice(0, 200),
+      airportOnly: !$("airportOnlyNote").hidden, // what the person was told; the server keeps to it
     };
 
     var btn = $("submit");
@@ -891,7 +907,7 @@
       .then(function (j) {
         if (!j.ok) throw new Error(j.error || "Ukendt fejl");
         saveContact();
-        showDone(j.provestenen, j.lufthavnen, j.receipt, Kommune.at(payload.lat, payload.lon));
+        showDone(j.provestenen, j.lufthavnen, j.receipt, Kommune.at(payload.lat, payload.lon), j.airportOnly === true);
       })
       .catch(function (err) {
         complain("Kunne ikke sende: " + err.message + ". Tjek forbindelsen og prøv igen.");
@@ -907,13 +923,14 @@
     taarnby: "Ring til Tårnby Kommune i åbningstiden, mens lugten er der.",
     dragoer: "Ring til Miljøtelefonen hos Tårnby Kommune, som behandler miljøsager for Dragør. Den er åben mandag–fredag kl. 9–11. Ved akut forurening uden for åbningstiden: Hovedstadens Beredskab på 26 88 29 80.",
   };
-  function showDone(prov, cph, receipt, kommune) {
+  function showDone(prov, cph, receipt, kommune, only) {
+    $("doneTitle").textContent = only ? "Tak – din melding er registreret" : "Tak – din melding er sendt";
     $("callText").textContent = CALL_TEXT[kommune.key];
     $("callBtn").href = "tel:+45" + kommune.tel.replace(/ /g, "");
     $("callNumber").textContent = "Ring " + kommune.tel;
     $("formView").hidden = true;
     $("doneView").hidden = false;
-    $("doneText").textContent =
+    $("doneText").textContent = only ? "Den er gemt og kommer med på kortet, men er ikke sendt til kommunen." :
       prov === "yes" && cph === "yes" ? "Både Prøvestenen og Lufthavnen lå i vindretningen – det står i meldingen." :
       prov === "yes" ? "Vinden kom fra Prøvestenen, så meldingen er markeret som mulig Prøvestenen-lugt." :
       cph === "yes" ? "Vinden kom fra Lufthavnen – det står i meldingen." :
@@ -921,9 +938,12 @@
       "Meldingen er gemt med din position og vinden lige nu.";
     if (receipt) $("doneText").textContent += " Du får en kopi på mail om lidt.";
     var airport = cph === "yes" || cph === "maybe";
-    $("doneAirport").hidden = !airport;
+    $("doneAirport").hidden = !airport && !only;
+    $("doneAirportText").textContent = only ?
+      "Lugten ligner flybrændstof fra lufthavnen, og kommunen er ikke myndighed for lufthavnen." :
+      "Kommunen er ikke myndighed for lufthavnen, men har fået meldingen, fordi der også kan være andre kilder i samme retning.";
     // The municipality can't act on airport smell; keep the phone number when Prøvestenen may be involved too
-    $("callKommune").hidden = airport && prov !== "yes" && prov !== "maybe";
+    $("callKommune").hidden = only || airport && prov !== "yes" && prov !== "maybe";
     $("installTip").hidden = isStandalone();
     if (sheetCtl.isPhone()) sheetCtl.set("half");
     $("sheetBody").scrollTop = 0; $("sheet").scrollTop = 0;
@@ -934,7 +954,7 @@
     resetTime();
     if (wasPast) state.windAt = 0;
     $("report").reset();
-    loadContact(); syncReceipt(); contactSummary(); contactJumpState();
+    loadContact(); syncReceipt(); contactSummary(); contactJumpState(); refreshSoon();
     $("intensityLabel").textContent = "";
     $("descOpt").textContent = "(valgfrit)";
     clearStatus();
