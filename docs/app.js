@@ -233,6 +233,7 @@
     attributionControl: true,
     tap: true,
     zoomSnap: 0.25,
+    minZoom: 10, // the whole area fits; there is nothing to see further out
     // Shapes on one canvas: moving the map just slides a finished picture. As SVG they were
     // redrawn on every step, which is slow on phones, above all in Firefox.
     renderer: L.canvas({ padding: 0.25 }),
@@ -244,12 +245,8 @@
   map.attributionControl.setPrefix(false);
   sheetCtl.ride(map.getContainer().querySelector(".leaflet-bottom.leaflet-right"));
 
-  // OpenStreetMap's own tiles: free, no key. Muted with a CSS filter (see style.css)
-  // so the plume and markers stand out; inverted in dark mode.
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19,
-    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-  }).addTo(map);
+  // OpenStreetMap's own tiles: free, no key. Only for the area you can report from (see tiles.js)
+  mutedTiles({}, Kommune.COVER).addTo(map);
 
   // Source labels
   function label(src, cls) {
@@ -267,7 +264,7 @@
   }).addTo(map);
   function styleOutside() {
     var dark = darkMQ && darkMQ.matches;
-    outsideLayer.setStyle({ color: dark ? "#84969f" : "#364955", opacity: 0.8, fillColor: dark ? "#000" : "#5b6870", fillOpacity: dark ? 0.6 : 0.5 });
+    outsideLayer.setStyle({ color: dark ? "#84969f" : "#364955", opacity: 0.8, fillColor: dark ? "#263239" : "#c3ccd1", fillOpacity: 1 }); // same colour as #map in style.css
     outsideLayer.bringToBack();
   }
   styleOutside();
@@ -275,9 +272,16 @@
   function refreshCoverNote() {
     var size = map.getSize(), visible = Math.max(80, size.y - sheetCtl.cover());
     var c = map.containerPointToLatLng([size.x / 2, visible / 2]);
-    $("coverNote").hidden = map.getZoom() >= 10.25 && Kommune.covers(c.lat, c.lng);
+    $("coverNote").hidden = map.getZoom() > 10.5 && Kommune.covers(c.lat, c.lng);
   }
   map.on("moveend zoomend resize", refreshCoverNote);
+  // Dragged so far that only grey is left? Go back to the area
+  var coverBounds = L.latLngBounds(Kommune.COVER[0]);
+  map.on("moveend", function () {
+    var size = map.getSize(), visible = Math.max(80, size.y - sheetCtl.cover());
+    var seen = L.latLngBounds(map.containerPointToLatLng([0, visible]), map.containerPointToLatLng([size.x, 0]));
+    if (!seen.intersects(coverBounds)) map.fitBounds(coverBounds, { paddingTopLeft: [10, 70], paddingBottomRight: [10, sheetCtl.cover() + 10] });
+  });
   refreshCoverNote();
 
   var footLayer = L.layerGroup().addTo(map);
@@ -356,7 +360,7 @@
     if (fit) {
       var r = relation();
       // Fit you + the whole outline of the source(s), not just their centre points
-      var pts = [ll].concat(Plume.footprint("prov"));
+      var pts = (outside() ? [] : [ll]).concat(Plume.footprint("prov"));
       if (r && (r.cph.level === "yes" || r.cph.level === "maybe" || r.cph.km < r.prov.km)) pts = pts.concat(Plume.footprint("cph"));
       var b = L.latLngBounds(pts);
       // Keep clear of the wind card (top) and the legend + bottom sheet edge (bottom)
@@ -366,7 +370,7 @@
         bottomPad = sheetCtl.cover() + 24; topPad = 70;
       } else {
         var legend = $("legend"), mapBox = $("map").getBoundingClientRect();
-        bottomPad = legend ? Math.max(70, mapBox.bottom - legend.getBoundingClientRect().top + 40) : 70; // +40: the cone row may still be added
+        bottomPad = !legend.hidden ? Math.max(70, mapBox.bottom - legend.getBoundingClientRect().top + 40) : 160; // +40: the cone row may still be added. 160: legend not shown yet
         topPad = 135;
       }
       map.flyToBounds(b, { paddingTopLeft: [30, topPad], paddingBottomRight: [30, bottomPad], maxZoom: 15, duration: reduceMotion ? 0 : 0.9 });

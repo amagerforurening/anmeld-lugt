@@ -79,6 +79,8 @@ a { color: inherit; }
   z-index: 0;
 }
 #map { position: absolute; inset: 0; background: var(--surface-2); }
+.map-wrap #map { background: #c3ccd1; } /* where you can't report from; same colour in app.js */
+@media (prefers-color-scheme: dark) { .map-wrap #map { background: #263239; } }
 #windCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 450; }
 
 .sheet {
@@ -197,9 +199,10 @@ a { color: inherit; }
 
 /* Leaflet tweaks */
 .leaflet-container { font: inherit; background: var(--surface-2); }
-.leaflet-tile-pane { filter: saturate(.25) contrast(.92) brightness(1.04); }
+/* Only for browsers that can't tone the tiles down once each (see tiles.js) */
+.css-filter .leaflet-tile-pane { filter: saturate(.25) contrast(.92) brightness(1.04); }
 @media (prefers-color-scheme: dark) {
-  .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) saturate(.2) brightness(.82) contrast(.9); }
+  .css-filter .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) saturate(.2) brightness(.82) contrast(.9); }
 }
 .leaflet-bottom { bottom: var(--sheet-overlap); }
 .leaflet-control-attribution { font-size: 10px; background: rgba(255, 255, 255, .7) !important; }
@@ -497,7 +500,7 @@ a.icon-btn { text-decoration: none; }
 .k-cone { width: 26px; height: 16px; background: linear-gradient(90deg, rgba(37, 99, 235, .6), rgba(37, 99, 235, .1)); clip-path: polygon(0 50%, 100% 0, 100% 100%); }
 .k-cph { width: 26px; height: 16px; border-radius: 4px 12px 12px 4px; background: linear-gradient(90deg, rgba(201, 138, 0, .8), rgba(201, 138, 0, .12)); }
 .k-plume { border-radius: 0 12px 12px 0; background: linear-gradient(90deg, rgba(181, 23, 158, .6), rgba(181, 23, 158, .08)); }
-.k-outside { background: #5b6870; opacity: .6; }
+.k-outside { background: #c3ccd1; border: 1.5px dashed #84969f; border-radius: 4px; }
 .k-lines { background: repeating-linear-gradient(90deg, var(--ink-2) 0 7px, transparent 7px 11px); height: 2px; opacity: .6; }
 /* ============ Install ============ */
 .top-actions { display: flex; align-items: center; gap: 8px; }

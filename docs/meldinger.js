@@ -29,9 +29,7 @@
 
   // ---------- map ----------
   var map = L.map("rmap", { zoomControl: false, attributionControl: true }).setView([55.645, 12.6], 12);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-  }).addTo(map);
+  mutedTiles({ maxZoom: 18 }).addTo(map);
   map.attributionControl.setPrefix(false);
   L.control.zoom({ position: "bottomright" }).addTo(map);
 
