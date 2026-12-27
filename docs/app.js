@@ -258,16 +258,14 @@
   label(Plume.SOURCES.prov, "prov");
   label(Plume.SOURCES.cph, "cph");
 
-  // Grey out everywhere you can't report from (same outline as the backend checks)
-  var outsideLayer = L.polygon([[[-85, -400], [-85, 400], [85, 400], [85, -400]]].concat(Kommune.COVER), {
-    weight: 2, dashArray: "6 5", fillRule: "evenodd", interactive: false,
-  }).addTo(map);
-  function styleOutside() {
-    var dark = darkMQ && darkMQ.matches;
-    outsideLayer.setStyle({ color: dark ? "#84969f" : "#364955", opacity: 0.8, fillColor: dark ? "#263239" : "#c3ccd1", fillOpacity: 1 }); // same colour as #map in style.css
-    outsideLayer.bringToBack();
-  }
-  styleOutside();
+  // Everywhere you can't report from is plain grey: tiles.js cuts the map along the border.
+
+  // The shapes' picture is a bit larger than the screen. Redraw it when a long drag gets past its
+  // edge, instead of only when you let go.
+  map.on("move", function () {
+    var r = map.options.renderer, view = L.bounds(map.containerPointToLayerPoint([0, 0]), map.containerPointToLayerPoint(map.getSize()));
+    if (r._bounds && !map._animatingZoom && !r._bounds.contains(view)) r._update();
+  });
   // Say why, once you zoom out or move the map away from the area
   function refreshCoverNote() {
     var size = map.getSize(), visible = Math.max(80, size.y - sheetCtl.cover());
@@ -316,7 +314,7 @@
     });
     $("legend").hidden = false;
   }
-  if (darkMQ && darkMQ.addEventListener) darkMQ.addEventListener("change", function () { styleOutside(); drawFootprints(); drawPlume(); drawCone(); });
+  if (darkMQ && darkMQ.addEventListener) darkMQ.addEventListener("change", function () { drawFootprints(); drawPlume(); drawCone(); });
 
   // Narrow cone from you, pointing upwind: where the smell most likely comes from.
   // Brightest along the centre line, fading out to +/- CONE_HALF degrees.

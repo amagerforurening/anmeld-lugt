@@ -79,7 +79,7 @@ a { color: inherit; }
   z-index: 0;
 }
 #map { position: absolute; inset: 0; background: var(--surface-2); }
-.map-wrap #map { background: #c3ccd1; } /* where you can't report from; same colour in app.js */
+.map-wrap #map { background: #c3ccd1; } /* where you can't report from */
 @media (prefers-color-scheme: dark) { .map-wrap #map { background: #263239; } }
 #windCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 450; }
 
