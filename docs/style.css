@@ -152,6 +152,15 @@ a { color: inherit; }
 .wind-text span { font-size: 11.5px; color: var(--muted); line-height: 1.2; }
 .wind-text span:empty { display: none; }
 
+/* Where you can't report from */
+.cover-note {
+  position: absolute; z-index: 1000; left: 50%; transform: translateX(-50%);
+  top: calc(env(safe-area-inset-top) + 112px); width: max-content; max-width: calc(100% - 28px);
+  background: var(--btn-dark); color: var(--btn-dark-ink); border-radius: 12px; padding: 8px 14px;
+  font-size: 13.5px; font-weight: 600; line-height: 1.3; text-align: center; box-shadow: var(--shadow); pointer-events: none;
+}
+.cover-note[hidden] { display: none; }
+
 .legend {
   position: absolute; z-index: 1000; left: 14px;
   bottom: calc(var(--sheet-overlap) + 14px);
@@ -235,7 +244,9 @@ a { color: inherit; }
   flex: none; width: 44px; height: 44px; border-radius: 14px;
   background: var(--surface-2) center / 26px no-repeat;
 }
+.verdict[data-state="outside"] { box-shadow: inset 0 0 0 1.5px var(--danger); }
 .verdict[data-state="nopos"] .verdict-icon,
+.verdict[data-state="outside"] .verdict-icon,
 .verdict[data-state="locating"] .verdict-icon {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5c-3.9 0-7 3-7 6.9 0 5 7 12.1 7 12.1s7-7.1 7-12.1c0-3.9-3.1-6.9-7-6.9z' fill='%232563eb'/%3E%3Ccircle cx='12' cy='9.4' r='2.6' fill='white'/%3E%3C/svg%3E");
 }
@@ -486,6 +497,7 @@ a.icon-btn { text-decoration: none; }
 .k-cone { width: 26px; height: 16px; background: linear-gradient(90deg, rgba(37, 99, 235, .6), rgba(37, 99, 235, .1)); clip-path: polygon(0 50%, 100% 0, 100% 100%); }
 .k-cph { width: 26px; height: 16px; border-radius: 4px 12px 12px 4px; background: linear-gradient(90deg, rgba(201, 138, 0, .8), rgba(201, 138, 0, .12)); }
 .k-plume { border-radius: 0 12px 12px 0; background: linear-gradient(90deg, rgba(181, 23, 158, .6), rgba(181, 23, 158, .08)); }
+.k-outside { background: #5b6870; opacity: .6; }
 .k-lines { background: repeating-linear-gradient(90deg, var(--ink-2) 0 7px, transparent 7px 11px); height: 2px; opacity: .6; }
 /* ============ Install ============ */
 .top-actions { display: flex; align-items: center; gap: 8px; }
@@ -567,13 +579,15 @@ a.icon-btn { text-decoration: none; }
     flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch; padding: 0 18px;
   }
-  .fab { bottom: calc(var(--sheet-cover, 50vh) + 12px); }
-  .leaflet-bottom { bottom: var(--sheet-cover, 50vh); }
+  /* app.js moves these two with the sheet */
+  .fab { bottom: calc(50vh + 12px); }
+  .leaflet-bottom { bottom: 50vh; }
   .fab { transition: bottom .32s cubic-bezier(.2, .8, .2, 1); }
-  html.sheet-dragging .fab { transition: none; }
   .fab, .leaflet-bottom { transition: bottom .32s cubic-bezier(.2, .8, .2, 1), opacity .2s; }
+  html.sheet-dragging .fab, html.sheet-dragging .leaflet-bottom { transition: none; }
   html[data-sheet="full"] .fab, html[data-sheet="full"] .leaflet-bottom { opacity: 0; pointer-events: none; }
   /* No title pill on phones: the wind card moves up into its place */
   .brand { display: none; }
   .topbar { justify-content: flex-end; }
+  .cover-note { top: calc(env(safe-area-inset-top) + 62px); }
   .wind-badge { top: calc(env(safe-area-inset-top) + 12px); max-width: calc(100% - 240px); }

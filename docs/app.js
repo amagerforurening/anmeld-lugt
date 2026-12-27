@@ -118,7 +118,9 @@
   var sheetCtl = (function () {
     var mq = window.matchMedia("(max-width: 899px)");
     var sheet = $("sheet"), head = $("sheetHead"), body = $("sheetBody"), root = document.documentElement;
-    var state = "half", top = 0, drag = null, lastDragEnd = 0;
+    var state = "half", top = 0, drag = null, lastDragEnd = 0, listener = null;
+    // Moved directly: a CSS variable on <html> would make the browser restyle the whole page on every step
+    var riders = [$("locateFab")];
 
     function tops() {
       var H = window.innerHeight;
@@ -132,14 +134,16 @@
       top = t;
       sheet.classList.toggle("animate", !!animate);
       sheet.style.top = t + "px";
-      root.style.setProperty("--sheet-cover", Math.max(0, window.innerHeight - t) + "px");
+      riders.forEach(function (el) { el.style.bottom = Math.max(0, window.innerHeight - t) + (el === riders[0] ? 12 : 0) + "px"; });
     }
+    function changed(moving) { if (listener) listener(moving); }
     function set(name, animate) {
       if (!mq.matches) return;
       state = name;
       sheet.setAttribute("data-state", name);
       root.setAttribute("data-sheet", name);
       apply(tops()[name], animate !== false);
+      changed(false);
     }
     function cover() { return mq.matches ? Math.max(0, window.innerHeight - top) : 0; }
     function reveal() { if (mq.matches && state === "peek") set("half"); }
@@ -155,7 +159,7 @@
         drag.decided = true;
         // Handle: always drag. Content: up = grow the sheet first; down = only when scrolled to the top
         drag.active = drag.inHead || (dy < 0 && state !== "full") || (dy > 0 && body.scrollTop <= 0);
-        if (drag.active) root.classList.add("sheet-dragging");
+        if (drag.active) { root.classList.add("sheet-dragging"); changed(true); }
       }
       if (!drag.active) return;
       if (e && e.cancelable) e.preventDefault();
@@ -212,13 +216,16 @@
 
     function layout() {
       if (mq.matches) set(state, false);
-      else { sheet.style.top = ""; sheet.classList.remove("animate"); root.style.removeProperty("--sheet-cover"); top = 0; }
+      else { sheet.style.top = ""; sheet.classList.remove("animate"); riders.forEach(function (el) { el.style.bottom = ""; }); top = 0; changed(false); }
     }
     window.addEventListener("resize", layout);
     if (mq.addEventListener) mq.addEventListener("change", layout); else if (mq.addListener) mq.addListener(layout);
     layout();
 
-    return { set: set, cover: cover, reveal: reveal, isPhone: function () { return mq.matches; } };
+    return { set: set, cover: cover, reveal: reveal, isPhone: function () { return mq.matches; },
+      isFull: function () { return mq.matches && state === "full"; },
+      onChange: function (fn) { listener = fn; },
+      ride: function (el) { riders.push(el); layout(); } };
   })();
 
   var map = L.map("map", {
@@ -226,12 +233,16 @@
     attributionControl: true,
     tap: true,
     zoomSnap: 0.25,
+    // Shapes on one canvas: moving the map just slides a finished picture. As SVG they were
+    // redrawn on every step, which is slow on phones, above all in Firefox.
+    renderer: L.canvas({ padding: 0.25 }),
   });
   // Start with both Prøvestenen and the airport in view, clear of the overlays
   map.fitBounds(L.latLngBounds(Plume.footprint("prov").concat(Plume.footprint("cph"))), {
     paddingTopLeft: [24, sheetCtl.isPhone() ? 70 : 130], paddingBottomRight: [24, sheetCtl.isPhone() ? sheetCtl.cover() + 24 : 70],
   });
   map.attributionControl.setPrefix(false);
+  sheetCtl.ride(map.getContainer().querySelector(".leaflet-bottom.leaflet-right"));
 
   // OpenStreetMap's own tiles: free, no key. Muted with a CSS filter (see style.css)
   // so the plume and markers stand out; inverted in dark mode.
@@ -249,6 +260,25 @@
   }
   label(Plume.SOURCES.prov, "prov");
   label(Plume.SOURCES.cph, "cph");
+
+  // Grey out everywhere you can't report from (same outline as the backend checks)
+  var outsideLayer = L.polygon([[[-85, -400], [-85, 400], [85, 400], [85, -400]]].concat(Kommune.COVER), {
+    weight: 2, dashArray: "6 5", fillRule: "evenodd", interactive: false,
+  }).addTo(map);
+  function styleOutside() {
+    var dark = darkMQ && darkMQ.matches;
+    outsideLayer.setStyle({ color: dark ? "#84969f" : "#364955", opacity: 0.8, fillColor: dark ? "#000" : "#5b6870", fillOpacity: dark ? 0.6 : 0.5 });
+    outsideLayer.bringToBack();
+  }
+  styleOutside();
+  // Say why, once you zoom out or move the map away from the area
+  function refreshCoverNote() {
+    var size = map.getSize(), visible = Math.max(80, size.y - sheetCtl.cover());
+    var c = map.containerPointToLatLng([size.x / 2, visible / 2]);
+    $("coverNote").hidden = map.getZoom() >= 10.25 && Kommune.covers(c.lat, c.lng);
+  }
+  map.on("moveend zoomend resize", refreshCoverNote);
+  refreshCoverNote();
 
   var footLayer = L.layerGroup().addTo(map);
   var coneLayer = L.layerGroup().addTo(map);
@@ -282,7 +312,7 @@
     });
     $("legend").hidden = false;
   }
-  if (darkMQ && darkMQ.addEventListener) darkMQ.addEventListener("change", function () { drawFootprints(); drawPlume(); drawCone(); });
+  if (darkMQ && darkMQ.addEventListener) darkMQ.addEventListener("change", function () { styleOutside(); drawFootprints(); drawPlume(); drawCone(); });
 
   // Narrow cone from you, pointing upwind: where the smell most likely comes from.
   // Brightest along the centre line, fading out to +/- CONE_HALF degrees.
@@ -419,9 +449,13 @@
     };
   }
 
+  // Is the chosen place somewhere you can't report from?
+  function outside() { return !!state.pos && !Kommune.covers(state.pos.lat, state.pos.lon); }
+
   // ================= verdict =================
   function verdictState(r) {
     if (!r) return "nopos";
+    if (outside()) return "outside";
     if (!state.wind) return "nowind";
     if (state.wind.speed < CALM) return "calm";
     var p = r.prov.level, c = r.cph.level;
@@ -470,6 +504,12 @@
         title.textContent = "Finder din position…";
         body.textContent = "Tillad adgang til placering, hvis telefonen spørger.";
         hint.textContent = "Du kan også bare trykke på kortet.";
+        break;
+      case "outside":
+        title.textContent = "Du kan ikke melde herfra";
+        body.textContent = (state.pos.source === "gps" ? "Din position" : "Stedet, du har valgt,") +
+          " er uden for København, Frederiksberg, Tårnby og Dragør. Kontakt i stedet den kommune, hvor det lugter.";
+        hint.textContent = "Forkert sted? Træk i den blå prik, eller tryk et sted på kortet, der ikke er gråt.";
         break;
       case "prov":
         title.textContent = T("Vinden blæser", "Vinden blæste") + " fra Prøvestenen mod dig";
@@ -550,14 +590,19 @@
   // ================= wind particles =================
   var particles = (function () {
     var cv = $("windCanvas"), ctx = cv.getContext("2d");
-    var W = 0, H = 0, dpr = 1, list = [], vx = 0, vy = 0, spd = 0, len = 0, running = false, raf = 0;
+    // Kept cheap on purpose (Firefox on Android draws this on the CPU): about 30 frames a second,
+    // moderate resolution, only the part of the map you can see, and streaks drawn in a few batches.
+    var W = 0, H = 0, dpr = 1, list = [], vx = 0, vy = 0, spd = 0, len = 0, running = false, raf = 0, last = 0;
+    var FRAME = 32, BATCHES = 5;
     function resize() {
-      var r = cv.getBoundingClientRect();
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = r.width; H = r.height;
+      var box = $("map").getBoundingClientRect(), dprNow = Math.min(window.devicePixelRatio || 1, 1.25);
+      var w = box.width, h = Math.max(1, box.height - sheetCtl.cover() + (sheetCtl.isPhone() ? 24 : 0));
+      if (w === W && h === H && dprNow === dpr) return;
+      W = w; H = h; dpr = dprNow;
+      cv.style.height = H + "px";
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      var n = Math.max(40, Math.min(200, Math.round(W * H / 5500)));
+      var n = Math.max(30, Math.min(200, Math.round(W * H / 5500)));
       list = [];
       for (var i = 0; i < n; i++) list.push(spawn(true));
     }
@@ -565,28 +610,40 @@
       var life = 90 + Math.random() * 110;
       return { x: Math.random() * W, y: Math.random() * H, age: anyAge ? Math.random() * life : 0, life: life };
     }
-    function frame() {
+    function frame(now) {
+      raf = requestAnimationFrame(frame);
+      if (now - last < FRAME - 4) return;
+      var step = Math.min(4, (now - last) / 16.7); // same speed on 60, 90 and 120 Hz screens
+      last = now;
+      if (busy) return; // the map or the panel is being moved: leave the power to that
       ctx.clearRect(0, 0, W, H);
-      var dark = darkMQ && darkMQ.matches;
+      var dark = darkMQ && darkMQ.matches, batch = [], i, p;
+      for (i = 0; i < list.length; i++) {
+        p = list[i];
+        p.x += vx * spd * step; p.y += vy * spd * step; p.age += step;
+        if (p.age > p.life || p.x < -20 || p.x > W + 20 || p.y < -20 || p.y > H + 20) { list[i] = spawn(false); continue; }
+        var b = Math.min(BATCHES - 1, Math.floor(Math.sin(Math.PI * p.age / p.life) * BATCHES));
+        (batch[b] = batch[b] || []).push(p);
+      }
       ctx.lineWidth = 1.4;
       ctx.lineCap = "round";
-      for (var i = 0; i < list.length; i++) {
-        var p = list[i];
-        p.x += vx * spd; p.y += vy * spd; p.age++;
-        if (p.age > p.life || p.x < -20 || p.x > W + 20 || p.y < -20 || p.y > H + 20) { list[i] = spawn(false); continue; }
-        var a = Math.sin(Math.PI * p.age / p.life) * (dark ? 0.45 : 0.38);
-        ctx.strokeStyle = dark ? "rgba(255,255,255," + a + ")" : "rgba(12,28,38," + a + ")";
+      for (i = 0; i < BATCHES; i++) {
+        if (!batch[i]) continue;
+        ctx.strokeStyle = (dark ? "rgba(255,255,255," : "rgba(12,28,38,") + (i + 0.5) / BATCHES * (dark ? 0.45 : 0.38) + ")";
         ctx.beginPath();
-        ctx.moveTo(p.x, p.y);
-        ctx.lineTo(p.x - vx * len, p.y - vy * len);
+        batch[i].forEach(function (q) { ctx.moveTo(q.x, q.y); ctx.lineTo(q.x - vx * len, q.y - vy * len); });
         ctx.stroke();
       }
-      raf = requestAnimationFrame(frame);
     }
+    var busy = false;
+    map.on("movestart zoomstart", function () { busy = true; });
+    map.on("moveend", function () { busy = false; });
     function start() { if (!running && !reduceMotion && spd > 0) { running = true; raf = requestAnimationFrame(frame); } }
     function stop() { running = false; cancelAnimationFrame(raf); }
+    function sync() { document.hidden || sheetCtl.isFull() ? stop() : start(); } // full panel: the map is hidden
     window.addEventListener("resize", resize);
-    document.addEventListener("visibilitychange", function () { document.hidden ? stop() : start(); });
+    document.addEventListener("visibilitychange", sync);
+    sheetCtl.onChange(function (moving) { busy = moving; if (!moving) { resize(); sync(); } });
     resize();
     return {
       setWind: function (w) {
@@ -594,7 +651,7 @@
         vx = Math.sin(down); vy = -Math.cos(down);
         spd = w.speed < 0.3 ? 0 : 0.45 + w.speed * 0.2;
         len = 8 + Math.min(w.speed, 12) * 1.8;
-        if (spd === 0) { stop(); ctx.clearRect(0, 0, W, H); } else start();
+        if (spd === 0) { stop(); ctx.clearRect(0, 0, W, H); } else sync();
       },
       resize: resize,
     };
@@ -795,6 +852,7 @@
   function missing() {
     var out = [], smells = chosenSmells(), desc = $("description").value.trim();
     if (!state.pos) out.push({ label: "din position", el: $("verdict"), msg: "Vis os hvor du er – brug knappen eller tryk på kortet." });
+    else if (outside()) out.push({ label: "et sted, du kan melde fra", el: $("verdict"), msg: "Du kan kun melde fra København, Frederiksberg, Tårnby og Dragør." });
     if (!smells.length && !desc) out.push({ label: "hvad det lugter af", el: $("smellBlock"), msg: "Vælg hvad det lugter af, eller beskriv det." });
     else if (smells.length === 1 && smells[0] === "Andet" && !desc) out.push({ label: "en beskrivelse af lugten", el: $("description"), msg: "Skriv kort hvad det lugter af.", focus: true });
     var tErr = timeProblem();
@@ -821,7 +879,7 @@
   // Clearly airport smell: saved and on the map, but not mailed to the municipality (see kommune.js)
   function airportOnly() {
     var r = relation();
-    return !!r && Kommune.airportOnly(r.prov.level, r.cph.level, chosenSmells(), $("description").value.trim());
+    return !!r && !outside() && Kommune.airportOnly(r.prov.level, r.cph.level, chosenSmells(), $("description").value.trim());
   }
   function refreshReady() {
     var btn = $("submit");
@@ -841,7 +899,8 @@
     // What's missing is written inside the grey button: "Mangler din position og hvad det lugter af"
     var names = list.map(function (m) { return m.label; });
     var sub = !names.length ? (only ? "Registreres på kortet, sendes ikke til kommunen" : "") : "Mangler " + (names.length === 1 ? names[0] : names.slice(0, -1).join(", ") + " og " + names[names.length - 1]);
-    setButton("Send melding", sub);
+    if (outside()) setButton("Du kan ikke melde herfra", "Vælg et sted på kortet, der ikke er gråt");
+    else setButton("Send melding", sub);
     if (!list.length) clearStatus();
   }
   var readyTimer = null;

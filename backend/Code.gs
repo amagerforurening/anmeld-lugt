@@ -202,6 +202,8 @@ function handleReport_(d, trusted) {
     var pastStart = nowMs - start.getTime() > 10 * 60000;
 
     if (Plume.relate('prov', lat, lon, null).km > CONFIG.MAX_DISTANCE_KM) return { ok: false, error: 'Positionen er for langt fra Amager' };
+    // Only from København, Frederiksberg, Tårnby and Dragør (the app greys out the rest of the map)
+    if (typeof Kommune !== 'undefined' && !Kommune.covers(lat, lon)) return { ok: false, error: 'Stedet er uden for København, Frederiksberg, Tårnby og Dragør' };
 
     if (!rateOk_()) return { ok: false, error: 'For mange meldinger lige nu – prøv igen om lidt' };
 

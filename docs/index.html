@@ -13,9 +13,11 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Anmeld lugt">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="preconnect" href="https://unpkg.com" crossorigin>
+  <link rel="preconnect" href="https://tile.openstreetmap.org">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="style.css?v=45">
+  <link rel="stylesheet" href="style.css?v=46">
 </head>
 <body>
 <div class="app">
@@ -54,6 +56,8 @@
         <span id="windSub"></span>
       </div>
     </div>
+
+    <div class="cover-note" id="coverNote" role="status" hidden>Du kan kun melde fra København, Frederiksberg, Tårnby og Dragør</div>
 
     <div class="legend" id="legend" hidden>
       <span><i class="swatch prov"></i><em class="lg-long">Luft fra </em>Prøvestenen</span>
@@ -266,6 +270,7 @@
       <li><span class="k k-prov"></span>Prøvestenen og den retning, luften derfra driver lige nu</li>
       <li><span class="k k-cph"></span>Københavns Lufthavn og den retning, luften derfra driver lige nu</li>
       <li><span class="k k-cone"></span>Fra din prik mod vinden: her kommer lugten mest sandsynligt fra</li>
+      <li><span class="k k-outside"></span>Gråt område: her kan du ikke melde fra. Appen dækker København, Frederiksberg, Tårnby og Dragør.</li>
       <li><span class="k k-lines"></span>De små streger viser, hvordan vinden blæser</li>
     </ul>
 
@@ -277,7 +282,7 @@
     <p>Når du sender, gemmes tidspunkt, din position, lugtbeskrivelse, styrke og vinddata. Meldingen gemmes i et Google Sheet og sendes som e-mail til den ansvarlige for appen<span id="privKommune"></span>.</p>
     <p>Vælger du “Send mig en kopi”, får du en kopi af den mail, der bliver sendt om din melding.</p>
     <p>Vælger du “Husk på denne enhed”, gemmes navn, e-mail og telefon kun på din egen enhed, så du slipper for at skrive dem igen. Du kan altid trykke “Glem mine oplysninger”.</p>
-    <p>Navn, e-mail og telefon er valgfrie. Skriver du dem, giver vi dem videre til kommunen sammen med meldingen, så den kan svare dig. Er du i Tårnby eller Dragør, er det Tårnby Kommune, som også behandler miljøsager for Dragør. Ser lugten ud til at komme fra Prøvestenen, får Københavns Kommune også meldingen, fordi Prøvestenen ligger der. Alle andre steder er det Københavns Kommune. Skriver du dem ikke, er meldingen anonym.</p>
+    <p>Navn, e-mail og telefon er valgfrie. Skriver du dem, giver vi dem videre til kommunen sammen med meldingen, så den kan svare dig. Er du i Tårnby eller Dragør, er det Tårnby Kommune, som også behandler miljøsager for Dragør. Ser lugten ud til at komme fra Prøvestenen, får Københavns Kommune også meldingen, fordi Prøvestenen ligger der. I resten af området er det Københavns Kommune. Skriver du dem ikke, er meldingen anonym.</p>
     <p>Peger vinden tydeligt på lufthavnen, og har du kun valgt “Flybrændstof”, sendes meldingen ikke til kommunen, fordi den ikke er myndighed for lufthavnen. Den gemmes stadig og vises på kortet.</p>
     <p>Oplysningerne bruges kun til at dokumentere lugtgener og slettes senest 2 år efter. Du kan få indsigt eller få dem slettet ved at skrive til <a id="privContact" href="#">den ansvarlige</a>.</p>
     <p>For at undgå spam sender appen også et tilfældigt nummer for din telefon og et par tekniske oplysninger, fx hvor længe siden var åben, og om der blev trykket på den. Det kan ikke bruges til at finde ud af, hvem du er, og bruges kun til at sortere automatiske meldinger fra.</p>
@@ -312,10 +317,10 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="config.js?v=45"></script>
-<script src="plume.js?v=45"></script>
-<script src="kommune.js?v=45"></script>
-<script src="qr.js?v=45"></script>
-<script src="app.js?v=45"></script>
+<script src="config.js?v=46"></script>
+<script src="plume.js?v=46"></script>
+<script src="kommune.js?v=46"></script>
+<script src="qr.js?v=46"></script>
+<script src="app.js?v=46"></script>
 </body>
 </html>

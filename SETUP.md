@@ -72,7 +72,9 @@ Every report goes to the municipality its position is in (GPS or the dot on the 
 |---|---|---|
 | Tårnby | `TAARNBY_EMAIL` | `miljo@taarnby.dk` |
 | Dragør | `DRAGOER_EMAIL` | `miljo@taarnby.dk` (Tårnby handles environmental cases for Dragør) |
-| Everywhere else | `KOMMUNE_EMAIL` | `virkmiljoe@tmf.kk.dk` (København) |
+| The rest of the area | `KOMMUNE_EMAIL` | `virkmiljoe@tmf.kk.dk` (København) |
+
+**You can only report from København, Frederiksberg, Tårnby and Dragør.** The app greys out the rest of the map, says so when you zoom out or pick a place outside, and blocks Send; the backend rejects such reports too. The outline is `COVER` in `Kommune.gs`/`kommune.js`: harbours are filled in and there is about 200 m of slack at the edge. The sea within 2 km of Prøvestenen is included, so boats can report (to København). Reports from Frederiksberg go to København.
 
 Reports from Tårnby and Dragør where the wind points to Prøvestenen also go to København, because Prøvestenen is there. If the airport is just as likely (both "yes" or both "maybe") or more likely, they don't: that far south it is then almost certainly the airport. They use 3 recipients of the daily quota.
 
@@ -169,7 +171,7 @@ The front page has a map button at the top (and a link after sending) to `meldin
 
 The Apps Script address in `config.js` is public by nature: the app on GitHub Pages calls it from people's phones, so anyone can find it with "View source". Hiding it in git would change nothing, so the protection is in the backend.
 
-**Hard rules (the app shows an error):** no position, more than 25 km from Prøvestenen, no known smell and no text, impossible times, and more than 30 reports per 10 minutes in total.
+**Hard rules (the app shows an error):** no position, a position outside København, Frederiksberg, Tårnby and Dragør, no known smell and no text, impossible times, and more than 30 reports per 10 minutes in total.
 
 **Hidden checks (nobody is told):** each report is scored. One strong sign or two weak ones mark it as suspicious. A suspicious report gets a normal "Tak" answer, so whoever sent it can't tell. It is **saved in the sheet but not emailed** to anyone, and no copy is sent. The "Kontrol" column says why, and "Sendt til" says "Ingen (mistænkelig – ikke sendt)". Look there now and then, in case a real report was held back.
 
@@ -208,7 +210,7 @@ Apps Script never gives the script the sender's IP address, so the limits are pe
 
 - The privacy note is built into the page (bottom of `index.html`). It promises deletion within 2 years, so delete old rows in the sheet now and then, or change the text.
 - The wind is fetched again on the server when a report arrives, so the stored wind can't be faked from the phone.
-- Spam protection: a hidden honeypot field, a cap of 30 reports per 10 minutes, and positions more than 25 km from Prøvestenen are rejected.
+- Spam protection: a hidden honeypot field, a cap of 30 reports per 10 minutes, and positions outside København, Frederiksberg, Tårnby and Dragør are rejected.
 
 ## Changing the plume width or the outlines
 

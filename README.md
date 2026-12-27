@@ -66,7 +66,7 @@ Phone (PWA on GitHub Pages)  ──POST──▶  Google Apps Script  ──▶ 
 | `backend/Code.gs` | Apps Script: receives reports, checks them, saves them in the sheet and sends the email |
 | `backend/Email.gs` | Apps Script: the HTML email and its map |
 | `backend/Plume.gs` | The outlines and plume geometry; a copy of `docs/plume.js` |
-| `backend/Kommune.gs` | The borders of Tårnby and Dragør; a copy of `docs/kommune.js` |
+| `backend/Kommune.gs` | The borders of Tårnby and Dragør, and the area you can report from; a copy of `docs/kommune.js` |
 | `preview/` | Example emails you can open in a browser |
 | `screenshots/` | The images in this README |
 | `SETUP.md` | The step-by-step setup guide |
